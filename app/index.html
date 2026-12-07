@@ -161,6 +161,7 @@
     <span>Código: <b id="celCod" style="letter-spacing:.15em">······</b></span>
     <button type="button" class="mini" id="celNuevo" title="Genera otro código de 6 números">Cambiar código</button>
     <button type="button" class="mini" id="monAbrir" title="Temperaturas y uso de CPU, GPU, VRAM, RAM y discos">Abrir monitor</button>
+    <span style="flex-basis:100%;font-size:14px">Sensor de temperatura de la CPU: <b id="senEstado">…</b> <button type="button" class="mini" id="senBtn" hidden>Activar sensor de temperatura</button></span>
     <span style="flex-basis:100%;font-size:14px">Monitor desde otro equipo: abre en su navegador <b id="monDir">…</b> (misma red Wi-Fi) y escribe el código. Solo consulta mientras la página está abierta.</span>
     <span id="celEstado" style="flex-basis:100%;font-size:14px"></span>
   </div>
@@ -875,6 +876,21 @@ if (window.coraRemote) {
   $('#celNuevo').onclick = async () => { await R.nuevoCodigo(); pintarCel(); };
   $('#monAbrir').onclick = async () => { const r = await R.abrirMonitor(); if (r && !r.ok) addEl('chip', r.error); };
   pintarCel(); setInterval(pintarCel, 3000);
+
+  /* Sensor de temperatura (LibreHardwareMonitor incluido en el instalador) */
+  if (window.coraSensor) {
+    const S = window.coraSensor;
+    async function pintarSensor(extra) {
+      let st = null; try { st = await S.estado(); } catch {}
+      if (!st) return;
+      $('#senEstado').textContent = extra || (st.activo ? 'activo ✔' : !st.incluido ? 'no incluido en esta versión' : st.actualizar ? 'sin activar' : 'instalado, esperando que arranque');
+      $('#senBtn').hidden = !st.incluido || (st.activo && !st.actualizar);
+      $('#senBtn').textContent = st.instalado ? 'Reiniciar sensor' : 'Activar sensor de temperatura';
+    }
+    $('#senBtn').onclick = async () => { $('#senBtn').disabled = true; $('#senEstado').textContent = 'activando… acepta el permiso de Windows'; const r = await S.activar(); $('#senBtn').disabled = false; await pintarSensor(r && !r.ok ? r.error : ''); };
+    S.onResultado((r) => pintarSensor(r && !r.ok ? r.error : ''));
+    pintarSensor(); setInterval(pintarSensor, 5000);
+  }
 
   R.onCallar(() => stopSpeaking());
   R.onVoz(async (m) => {
