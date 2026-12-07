@@ -24,10 +24,29 @@ jobs:
       - run: npm run release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Comprobar que la release tiene el instalador y latest.yml (sin eso el PC no puede actualizarse)
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          NOMBRES=$(gh release view "$GITHUB_REF_NAME" --json assets --jq '.assets[].name')
+          echo "$NOMBRES"
+          echo "$NOMBRES" | grep -qx 'latest.yml' || { echo "::error::La release no tiene latest.yml"; exit 1; }
+          echo "$NOMBRES" | grep -q '\.exe$' || { echo "::error::La release no tiene el .exe"; exit 1; }
+      - name: Si falló, quitar la release incompleta (para que los PC no la tomen como la última)
+        if: ${{ failure() }}
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1; then
+            T=$(gh release view "$GITHUB_REF_NAME" --json assets --jq '[.assets[].name] | index("latest.yml")')
+            if [ "$T" = "null" ]; then gh release delete "$GITHUB_REF_NAME" --yes; echo "Release incompleta eliminada."; fi
+          fi
 
   android:
+    # Solo se publica la APK si el instalador de PC quedó bien: así nunca hay una release "a medias"
     needs: build
-    if: ${{ always() }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -65,6 +84,9 @@ jobs:
           V="${GITHUB_REF_NAME#v}"
           echo "V=$V" >> "$GITHUB_ENV"
           sed -i "s/versionName \"1.0\"/versionName \"$V\"/; s/versionCode 1$/versionCode ${GITHUB_RUN_NUMBER}/" android/app/build.gradle
+          # La app del celular necesita saber su propia versión para avisar cuando haya otra más nueva
+          sed -i "s/__APP_VERSION__/$V/" mobile/index.html
+          grep -q "'$V'" mobile/index.html || { echo "::error::No se pudo poner la versión en mobile/index.html"; exit 1; }
       - run: npm install
       - run: npx cap sync android
       - name: Compilar APK
