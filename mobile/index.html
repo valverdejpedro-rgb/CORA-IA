@@ -40,6 +40,9 @@
 </head>
 <body>
 <header><h1>CORA MIC</h1><div id="pc"><span id="dot"></span><span id="pcTxt">Sin vincular</span></div></header>
+<div id="upd" hidden style="width:calc(100% - 28px);margin:2px 14px 0;background:#10304a;border:1px solid var(--cy);border-radius:12px;padding:10px 14px;display:flex;gap:10px;align-items:center;justify-content:space-between;font-size:15px">
+  <span id="updTxt"></span><button class="b" id="updBtn" style="padding:6px 14px;white-space:nowrap">Actualizar</button>
+</div>
 
 <main>
   <!-- Vincular con el PC (solo la primera vez) -->
@@ -204,6 +207,34 @@ $('#mic').onclick = () => { if (enviando) return; if (grabando) parar(); else em
 $('#callar').onclick = () => { pedir(ip, '/callar', { method: 'POST', timeout: 3000 }).catch(() => {}); };
 
 if (ip && code) iniciarUso(); else mostrar(false);
+
+/* ---------- Actualización de la app ----------
+   La versión se escribe al compilar (workflow de GitHub). Cada vez que se abre la app, y cada 6 h, se mira la última release:
+   si trae una APK más nueva, se avisa. Android no deja instalar en silencio una APK fuera de Play Store: se descarga y
+   Android pide confirmar la instalación (se instala encima, sin perder el código de vinculación). */
+const APP_VERSION = '__APP_VERSION__';
+const REPO = 'valverdejpedro-rgb/CORA-IA';
+const vParts = (v) => String(v).replace(/^v/i, '').split('.').map((n) => parseInt(n, 10) || 0);
+const esMasNueva = (a, b) => { const x = vParts(a), y = vParts(b); for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); } return false; };
+let apkUrl = '';
+async function buscarActualizacion() {
+  if (!/^\d+(\.\d+)*$/.test(APP_VERSION)) return; // compilación de prueba: sin versión
+  try {
+    const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 10000);
+    const r = await fetch('https://api.github.com/repos/' + REPO + '/releases/latest', { signal: ctl.signal, headers: { Accept: 'application/vnd.github+json' } });
+    clearTimeout(t);
+    if (!r.ok) return;
+    const rel = await r.json();
+    const apk = (rel.assets || []).find((a) => /^CORA-Mic-.*\.apk$/i.test(a.name || ''));
+    if (!apk || !esMasNueva(rel.tag_name, APP_VERSION)) { $('#upd').hidden = true; return; }
+    apkUrl = apk.browser_download_url;
+    $('#updTxt').textContent = 'Hay una versión nueva: ' + String(rel.tag_name).replace(/^v/i, '') + ' (tienes la ' + APP_VERSION + ')';
+    $('#upd').hidden = false;
+  } catch {}
+}
+$('#updBtn').onclick = () => { if (apkUrl) location.href = apkUrl; };
+buscarActualizacion(); setInterval(buscarActualizacion, 6 * 60 * 60 * 1000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) buscarActualizacion(); });
 </script>
 </body>
 </html>
