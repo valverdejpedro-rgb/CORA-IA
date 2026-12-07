@@ -83,6 +83,20 @@
   .crow{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 0;border-top:1px solid var(--line)}
   .crow span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   @media (max-width:520px){#tabs button{padding:7px 12px}h1{font-size:16px}}
+  .tile .t{display:flex;flex-direction:column;align-items:center;gap:6px}
+  .tile img{width:40px;height:40px;object-fit:contain}
+  @media (min-width:900px){
+    header,main,.notas{max-width:none}
+    #tabs{flex:1;justify-content:center}
+    #tabs button{font-size:16px;padding:10px 24px}
+    main{grid-template-columns:repeat(auto-fit,minmax(340px,1fr))}
+    .tiles{grid-template-columns:repeat(auto-fill,minmax(140px,1fr))}
+    .tile{min-height:112px}
+    #vDock.apps main{grid-template-columns:minmax(0,1fr) 420px;align-items:start}
+    #vDock.apps #cAcc{grid-column:1;grid-row:1;min-height:calc(100vh - 140px)}
+    #vDock.apps #cTec{grid-column:2;grid-row:1}
+  }
+  @media (min-width:1500px) and (min-height:850px){body{zoom:1.2}#vDock.apps #cAcc{min-height:calc(83vh - 140px)}}
   [hidden]{display:none!important}
 </style>
 </head>
@@ -129,7 +143,7 @@
       <section class="card" data-g="sistema"><div class="hd"><h2>Volumen · aplicaciones</h2></div><div id="dApp"></div><div class="vacio" id="dAppV" hidden>Ninguna aplicación está usando sonido ahora. Aparecen cuando suenan.</div></section>
       <section class="card" data-g="sistema"><div class="hd"><h2>Micrófonos</h2><button type="button" class="btn chico" id="bMicTodos">Silenciar todos</button></div><div id="dMic"></div><div class="vacio" id="dMicV" hidden>Sin micrófonos activos.</div></section>
       <section class="card ancha" id="cAcc" data-g="apps"><div class="hd"><h2>Accesos</h2><button type="button" class="btn chico" id="bEditar">Editar</button></div><div class="tiles" id="dAcc"></div></section>
-      <section class="card" data-g="apps"><div class="hd"><h2>Teclado numérico</h2></div>
+      <section class="card" id="cTec" data-g="apps"><div class="hd"><h2>Teclado numérico</h2></div>
         <div id="teclas" style="display:grid;grid-template-columns:repeat(4,1fr);grid-auto-rows:58px;gap:8px;margin-top:8px;touch-action:manipulation;user-select:none"></div>
         <div class="sub">Cada toque se escribe en la ventana activa de la laptop.</div></section>
       <section class="card ancha" data-g="web"><div class="hd"><h2>Navegadores</h2></div><div id="dNav"></div>
@@ -152,6 +166,7 @@
 const $ = (s) => document.querySelector(s);
 const HIST = { spCpu: [], spGpu: [], spVram: [], spRam: [] }, MAXH = 90; // ~3 minutos
 let codigo = '', vista = 'monitor';
+let aviN = 0, aviSes = '', aviActivo = false;
 try {
   const h = (location.hash || '').replace('#', '').split('/');   // «123456» o «123456/dock»
   codigo = h[0] || localStorage.getItem('cora:mon') || '';
@@ -227,7 +242,7 @@ async function leer() {
 }
 function sondear() {
   clearInterval(timer);
-  if (vista === 'avisos') return;
+  if (vista === 'avisos') { leerAvisos(); return; }
   if (esDock()) { leerDock(); timer = setInterval(() => { if (!document.hidden && !modalAbierto()) leerDock(); }, 3500); }
   else { leer(); timer = setInterval(() => { if (!document.hidden) leer(); }, 2000); }  // en segundo plano no consulta
 }
@@ -235,6 +250,7 @@ function ponerVista(v) {
   vista = VISTAS.includes(v) ? v : 'sistema';
   try { localStorage.setItem('cora:vista', vista); } catch {}
   $('#vMon').hidden = vista !== 'monitor'; $('#vDock').hidden = !esDock(); $('#vAvi').hidden = vista !== 'avisos';
+  $('#vDock').classList.toggle('apps', vista === 'apps');
   document.querySelectorAll('[data-g]').forEach((s) => { s.hidden = s.dataset.g !== vista; });
   document.querySelectorAll('#tabs button').forEach((b) => b.classList.toggle('on', b.dataset.v === vista));
   $('#est').textContent = 'Conectando…';
@@ -330,6 +346,25 @@ function botonUsar(r, donde) {
   pulsado(b, () => hacer('/dock/usar', { donde, id: r.dataset.k }, (x) => 'Ahora se usa ' + x.nombre));
   r._.usar = b; r._.top.append(b);
 }
+let ICONOS = {}, claveIco = '';
+function ponerTile(t, x) {
+  const s = t.firstChild, url = ICONOS[x.id] || '';
+  if (s.dataset.v === x.nombre + url.length) return;
+  s.dataset.v = x.nombre + url.length; s.textContent = '';
+  if (url) { const i = el('img'); i.src = url; i.alt = ''; s.append(i); }
+  s.append(x.nombre);
+}
+async function pedirIconos(fijadas) {
+  const clave = fijadas.map((x) => x.id).join();
+  if (clave === claveIco) return;
+  claveIco = clave;
+  try {
+    const r = await api('/dock/iconos');
+    if (!r || !r.ok) return;
+    ICONOS = r.iconos;
+    for (const t of $('#dAcc').children) { const x = fijadas.find((f) => f.id === t.dataset.k); if (x) ponerTile(t, x); }
+  } catch { claveIco = ''; }
+}
 function pintarDock(d) {
   // Salidas
   lista($('#dSal'), $('#dSalV'), d.salida, (x) => x.id,
@@ -380,7 +415,8 @@ function pintarDock(d) {
       t.addEventListener('click', () => { if (t.dataset.k === '__mas') abrirModal(); else if (!$('#cAcc').classList.contains('editando')) hacer('/dock/abrir', { id: t.dataset.k }, (r) => 'Abriendo ' + r.abierto); });
       return t;
     },
-    (t, x) => { t.firstChild.textContent = x.nombre; });
+    (t, x) => { ponerTile(t, x); });
+  pedirIconos(d.fijadas);
   // Navegadores
   const navs = d.navegadores.filter((n) => n.instalado);
   lista($('#dNav'), null, navs, (x) => x.id,
@@ -478,13 +514,13 @@ for (const [k, estilo] of [['Escape'], ['Tab'], ['Backspace'], ['/'], ['7'], ['8
 $('#mCerrar').onclick = () => { $('#modal').hidden = true; leerDock(true); };
 
 // Avisos: se consultan en cualquier pestaña. En la otra laptop salen como notificación de Windows.
-let aviN = 0, aviSes = '', aviActivo = false;
 const dentroDeApk = window.parent !== window; // en el celular las notificaciones las pone la app
 async function leerAvisos() {
   if ($('#app').hidden) return;
   try {
     const d = await api('/avisos?desde=' + aviN);
-    if (!d || !d.ok) return;
+    if (!d || !d.ok) { if (vista === 'avisos') { $('#est').textContent = 'Avisos no disponibles'; $('#aviEst').textContent = 'La laptop principal no responde a Avisos: actualiza CORA-IA allí.'; } return; }
+    if (vista === 'avisos') $('#est').textContent = d.error ? 'Windows no permite leer avisos' : 'En vivo · ' + new Date().toLocaleTimeString();
     const primera = aviSes !== d.sesion;
     if (primera) { aviSes = d.sesion; $('#aviL').textContent = ''; if (aviN) { aviN = 0; aviSes = ''; return; } }
     aviActivo = d.activo; aviN = d.ultimo;
@@ -494,7 +530,7 @@ async function leerAvisos() {
       const f = el('div', 'vrow'); f.append(el('div', 'vname', a.app + ' · ' + a.titulo), el('div', 'sub', a.texto)); $('#aviL').prepend(f);
       if (!primera && !dentroDeApk) { aviso(a.app + ': ' + a.titulo); try { new Notification(a.app + ': ' + a.titulo, { body: a.texto }); } catch {} }
     }
-  } catch {}
+  } catch (e) { if (vista === 'avisos' && e.message !== 'auth') $('#est').textContent = 'Sin conexión con el PC… reintentando'; }
 }
 $('#bAvi').onclick = () => hacer('/avisos', { activo: !aviActivo }).then(leerAvisos);
 setInterval(leerAvisos, 3000);
