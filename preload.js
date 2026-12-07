@@ -48,3 +48,10 @@ contextBridge.exposeInMainWorld('coraRemote', {
   onVoz: (cb) => ipcRenderer.on('remote:voz', (_e, m) => cb(m)),
   onCallar: (cb) => ipcRenderer.on('remote:callar', () => cb()),
 });
+
+// Sensor de temperatura de la CPU (LibreHardwareMonitor incluido)
+contextBridge.exposeInMainWorld('coraSensor', {
+  estado: () => ipcRenderer.invoke('sensor:estado'),
+  activar: () => ipcRenderer.invoke('sensor:activar'),
+  onResultado: (cb) => ipcRenderer.on('sensor:resultado', (_e, r) => cb(r)),
+});

@@ -36,7 +36,11 @@
       "sistema.js",
       "remote.js",
       "metricas.js",
+      "sensor.js",
       "app/**/*"
+    ],
+    "extraResources": [
+      { "from": "extra/sensor", "to": "sensor" }
     ],
     "win": {
       "target": "nsis"

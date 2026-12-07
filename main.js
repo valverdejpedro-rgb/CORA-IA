@@ -9,6 +9,7 @@ const { sintetizar } = require('./tts');
 const Sistema = require('./sistema');
 const { crearRemoto } = require('./remote');
 const Metricas = require('./metricas');
+const Sensor = require('./sensor');
 const monitor = Metricas.crear(); // solo trabaja mientras alguien mira el panel
 
 // Servimos app/ en localhost con puerto fijo (solo este equipo): así localStorage
@@ -106,6 +107,25 @@ ipcMain.handle('monitor:abrir', (e) => {
 });
 app.on('before-quit', () => { try { monitor.detener(); } catch {} });
 
+// ---- Sensor de temperatura (LibreHardwareMonitor incluido en el instalador) ----
+ipcMain.handle('sensor:estado', (e) => trusted(e) ? Sensor.estado(process.resourcesPath) : null);
+ipcMain.handle('sensor:activar', (e) => trusted(e) ? Sensor.activar(process.resourcesPath) : { ok: false, error: 'No permitido.' });
+// Primera vez (y cuando el instalador trae una versión nueva del sensor): se pide el permiso de administrador UNA vez.
+// Si lo cancelas no se vuelve a pedir solo para esa versión; el botón de Ajustes sigue disponible.
+async function activarSensorSiHaceFalta() {
+  if (!app.isPackaged || process.platform !== 'win32') return;
+  try {
+    const st = await Sensor.estado(process.resourcesPath);
+    if (!st.incluido || !st.actualizar) return;
+    const marca = path.join(app.getPath('userData'), 'sensor-pedido.txt');
+    let ya = ''; try { ya = fs.readFileSync(marca, 'utf8').trim(); } catch {}
+    if (ya === st.version) return;
+    try { fs.writeFileSync(marca, st.version); } catch {}
+    const r = await Sensor.activar(process.resourcesPath);
+    try { win && win.webContents.send('sensor:resultado', r); } catch {}
+  } catch {}
+}
+
 // ---- Versión instalada y actualizaciones ----
 let lastStatus = { estado: 'inicio' };
 const sendStatus = (s) => { lastStatus = s; try { win && win.webContents.send('update:status', s); } catch {} };
@@ -164,6 +184,6 @@ const lock = app.requestSingleInstanceLock();
 if (!lock) app.quit();
 else {
   app.on('second-instance', () => { if (win) { if (win.isMinimized()) win.restore(); win.focus(); } });
-  app.whenReady().then(() => { createWindow(); setupUpdater(); remoto.iniciar(); });
+  app.whenReady().then(() => { createWindow(); setupUpdater(); remoto.iniciar(); setTimeout(activarSensorSiHaceFalta, 6000); });
   app.on('window-all-closed', () => app.quit());
 }

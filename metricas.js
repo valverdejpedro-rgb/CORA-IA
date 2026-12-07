@@ -191,7 +191,7 @@ function crear() {
     let temp = null, fuente = '';
     if (est.lhm) { temp = est.lhm.temp; fuente = 'LibreHardwareMonitor · ' + est.lhm.sensor; }
     else if (est.zonas.length) { temp = Math.max(...est.zonas); fuente = 'zona térmica de Windows (aproximada)'; }
-    if (!est.lhm) notas.push('Para la temperatura real de la CPU abre LibreHardwareMonitor (como administrador) y activa Options → Remote Web Server → Run.');
+    if (!est.lhm) notas.push('Falta el sensor de temperatura de la CPU: en CORA-IA (PC) → Ajustes pulsa «Activar sensor de temperatura».');
     if (est.gpuError) notas.push(est.gpuError);
     const discos = est.discos.map((d) => {
       const f = est.fisicos.find((x) => x.nombre.toUpperCase().includes(d.letra.replace(':', '').toUpperCase() + ':')) ||
