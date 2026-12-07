@@ -60,14 +60,14 @@
     <div id="msg">Toca el micrófono y habla</div>
     <div class="caja" id="cEntendi" hidden><small>ENTENDÍ</small><span id="entendi"></span></div>
     <div class="caja" id="cResp" hidden><small>CORA-IA RESPONDE (en el PC)</small><div id="resp"></div></div>
-    <div class="fila"><button class="b" id="verMon">Monitor</button><button class="b" id="callar">Callar</button><button class="b" id="cambiar">Cambiar PC</button></div>
+    <div class="fila"><button class="b" id="verMon">Monitor</button><button class="b" id="verDock">Dock</button><button class="b" id="callar">Callar</button><button class="b" id="cambiar">Cambiar PC</button></div>
   </section>
 </main>
 
 <!-- Monitor del PC dentro de la app (la pantalla la sirve CORA-IA desde el PC) -->
 <div id="monV" hidden style="position:fixed;inset:0;z-index:10;background:var(--ink);display:flex;flex-direction:column">
   <div style="display:flex;justify-content:space-between;align-items:center;padding:10px 14px;padding-top:max(10px,env(safe-area-inset-top,0px))">
-    <b style="letter-spacing:.2em;color:var(--cy);font-size:16px">MONITOR</b><button class="b" id="monVolver">Volver</button>
+    <b id="monT" style="letter-spacing:.2em;color:var(--cy);font-size:16px">MONITOR</b><button class="b" id="monVolver">Volver</button>
   </div>
   <iframe id="monF" title="Monitor del PC" style="flex:1;border:0;width:100%;background:var(--ink)"></iframe>
 </div>
@@ -217,7 +217,9 @@ $('#callar').onclick = () => { pedir(ip, '/callar', { method: 'POST', timeout: 3
 if (ip && code) iniciarUso(); else mostrar(false);
 
 /* ---------- Monitor ---------- */
-$('#verMon').onclick = () => { if (!ipValida(ip)) return; $('#monF').src = `http://${ip}:${PORT}/panel#${code}`; $('#monV').hidden = false; };
+function abrirPanel(vista) { if (!ipValida(ip)) return; $('#monT').textContent = vista === 'dock' ? 'DOCK' : 'MONITOR'; $('#monF').src = `http://${ip}:${PORT}/panel#${code}/${vista}`; $('#monV').hidden = false; }
+$('#verMon').onclick = () => abrirPanel('monitor');
+$('#verDock').onclick = () => abrirPanel('dock');
 $('#monVolver').onclick = () => { $('#monF').src = 'about:blank'; $('#monV').hidden = true; }; // al volver deja de consultar
 
 /* ---------- Actualización de la app ----------
