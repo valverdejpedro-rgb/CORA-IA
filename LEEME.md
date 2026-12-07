@@ -29,6 +29,7 @@ Muestra uso y temperatura de CPU y GPU, VRAM, RAM y discos (espacio, actividad y
 - En el PC: **Ajustes → Abrir monitor**. En otro equipo o el celular: abre en el navegador `http://IP-DEL-PC:38428/panel` (la dirección aparece en Ajustes) y escribe el código de 6 números.
 - No carga la laptop: solo consulta mientras la página está abierta y en primer plano; a los 12 s sin nadie mirando se detiene todo.
 - GPU: usa `nvidia-smi` (viene con el driver de NVIDIA). Temperatura de CPU: abre **LibreHardwareMonitor** como administrador y activa *Options → Remote Web Server → Run*; sin eso muestra una zona térmica aproximada de Windows, si existe.
+- En el **celular**: botón **Monitor** dentro de CORA Mic (usa el PC ya vinculado). En una **laptop con Windows 7/8/8.1**: instala `CORA-Monitor-Setup-X.exe` de la release (Electron 22), escribe la dirección y el código una sola vez. La pantalla la sirve CORA-IA, así que se mantiene al día sola.
 - Colores de temperatura: verde hasta 74 °C, ámbar 75-87 °C, rojo desde 88 °C.
 
 ## Android (APK)
