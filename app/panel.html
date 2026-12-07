@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>CORA Monitor</title>
+<style>
+  html{background:#050b14}
+  :root{--ink:#050b14;--panel:#0b1626;--line:#17304a;--ice:#d9f4ff;--mute:#7a95ad;--cy:#4fd8ff;--ok:#5fe0a0;--warn:#ffb347;--hot:#ff6b6b;color-scheme:dark}
+  *{box-sizing:border-box}
+  body{margin:0;background:radial-gradient(ellipse at 50% 0,#0c2036 0,var(--ink) 60%) fixed;color:var(--ice);font:500 16px/1.35 'Segoe UI',system-ui,sans-serif;padding:max(14px,env(safe-area-inset-top)) 16px 24px}
+  header{display:flex;justify-content:space-between;align-items:center;gap:10px;max-width:980px;margin:0 auto 12px}
+  h1{margin:0;font-size:18px;letter-spacing:.2em;color:var(--cy);font-weight:600}
+  #est{color:var(--mute);font-size:13px;text-align:right}
+  main{max-width:980px;margin:0 auto;display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(280px,1fr))}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+  .card h2{margin:0 0 2px;font-size:13px;letter-spacing:.12em;color:var(--mute);font-weight:600;text-transform:uppercase}
+  .sub{color:var(--mute);font-size:12px;min-height:16px;overflow-wrap:anywhere}
+  .fila{display:flex;align-items:baseline;gap:18px;margin:6px 0 4px;flex-wrap:wrap}
+  .big{font-size:34px;font-weight:600;line-height:1}
+  .big small{font-size:15px;font-weight:500;color:var(--mute);margin-left:2px}
+  .lbl{font-size:12px;color:var(--mute);display:block;margin-top:2px}
+  .bar{height:7px;border-radius:5px;background:#10233a;overflow:hidden;margin:8px 0 6px}
+  .bar i{display:block;height:100%;width:0;background:var(--ok);transition:width .5s,background .5s}
+  svg.sp{width:100%;height:38px;display:block;margin-top:4px}
+  svg.sp polyline{fill:none;stroke:var(--cy);stroke-width:1.6;stroke-linejoin:round}
+  .ok{color:var(--ok)}.warn{color:var(--warn)}.hot{color:var(--hot)}
+  .disco{padding:8px 0;border-top:1px solid var(--line)}
+  .disco:first-of-type{border-top:0}
+  .disco b{font-weight:600}
+  .notas{max-width:980px;margin:12px auto 0;color:var(--mute);font-size:13px}
+  .notas p{margin:4px 0}
+  #login{max-width:340px;margin:18vh auto 0;text-align:center}
+  #login input{width:100%;font:inherit;font-size:24px;letter-spacing:.3em;text-align:center;background:var(--panel);color:var(--ice);border:1px solid var(--line);border-radius:12px;padding:12px;margin:12px 0}
+  #login button{font:inherit;background:var(--panel);color:var(--ice);border:1px solid var(--cy);border-radius:10px;padding:10px 22px;cursor:pointer}
+  [hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div id="login" hidden>
+  <h1>CORA MONITOR</h1>
+  <p class="sub" style="font-size:14px">Escribe el código de 6 números que aparece en CORA-IA → Ajustes.</p>
+  <input id="cod" inputmode="numeric" maxlength="6" autocomplete="off" aria-label="Código">
+  <div><button id="ok" type="button">Entrar</button></div>
+  <p id="err" class="sub hot"></p>
+</div>
+
+<div id="app" hidden>
+  <header><h1>CORA MONITOR</h1><div id="est">Conectando…</div></header>
+  <main>
+    <section class="card" id="cCpu"><h2>CPU</h2><div class="sub" id="cpuNom"></div>
+      <div class="fila"><div><span class="big" id="cpuUso">–</span><small>%</small><span class="lbl">uso</span></div>
+      <div><span class="big" id="cpuTemp">–</span><small>°C</small><span class="lbl">temperatura</span></div></div>
+      <div class="bar"><i id="cpuBar"></i></div><div class="sub" id="cpuFuente"></div><svg class="sp" id="spCpu" viewBox="0 0 100 30" preserveAspectRatio="none"><polyline points=""/></svg></section>
+    <section class="card" id="cGpu"><h2>GPU</h2><div class="sub" id="gpuNom"></div>
+      <div class="fila"><div><span class="big" id="gpuUso">–</span><small>%</small><span class="lbl">uso</span></div>
+      <div><span class="big" id="gpuTemp">–</span><small>°C</small><span class="lbl">temperatura</span></div></div>
+      <div class="bar"><i id="gpuBar"></i></div><svg class="sp" id="spGpu" viewBox="0 0 100 30" preserveAspectRatio="none"><polyline points=""/></svg></section>
+    <section class="card" id="cVram"><h2>VRAM</h2><div class="sub" id="vramTxt">&nbsp;</div>
+      <div class="fila"><div><span class="big" id="vramPct">–</span><small>%</small><span class="lbl">en uso</span></div></div>
+      <div class="bar"><i id="vramBar"></i></div><svg class="sp" id="spVram" viewBox="0 0 100 30" preserveAspectRatio="none"><polyline points=""/></svg></section>
+    <section class="card" id="cRam"><h2>RAM</h2><div class="sub" id="ramTxt">&nbsp;</div>
+      <div class="fila"><div><span class="big" id="ramPct">–</span><small>%</small><span class="lbl">en uso</span></div></div>
+      <div class="bar"><i id="ramBar"></i></div><svg class="sp" id="spRam" viewBox="0 0 100 30" preserveAspectRatio="none"><polyline points=""/></svg></section>
+    <section class="card" id="cDiscos" style="grid-column:1/-1"><h2>Discos</h2><div id="discos"></div></section>
+  </main>
+  <div class="notas" id="notas"></div>
+</div>
+
+<script>
+const $ = (s) => document.querySelector(s);
+const HIST = { spCpu: [], spGpu: [], spVram: [], spRam: [] }, MAXH = 90; // ~3 minutos
+let codigo = ''; try { codigo = (location.hash || '').replace('#', '') || localStorage.getItem('cora:mon') || ''; } catch {}
+const gb = (b) => (b / 1073741824).toFixed(b >= 10 * 1073741824 ? 0 : 1) + ' GB';
+const vel = (b) => b >= 1048576 ? (b / 1048576).toFixed(1) + ' MB/s' : Math.round(b / 1024) + ' KB/s';
+const clsPct = (p) => (p >= 90 ? 'hot' : p >= 70 ? 'warn' : 'ok');
+const clsTemp = (t) => (t >= 88 ? 'hot' : t >= 75 ? 'warn' : 'ok'); // 88 °C es donde tu laptop empieza a sufrir
+const color = (c) => ({ ok: 'var(--ok)', warn: 'var(--warn)', hot: 'var(--hot)' })[c];
+
+function barra(id, p) { const b = $(id); b.style.width = Math.max(0, Math.min(100, p || 0)) + '%'; b.style.background = color(clsPct(p || 0)); }
+function num(id, v, cls) { const e = $(id); e.textContent = v == null ? '–' : v; e.className = 'big ' + (v == null ? '' : cls); }
+function spark(id, v) {
+  const h = HIST[id]; h.push(v == null ? 0 : v); if (h.length > MAXH) h.shift();
+  const pts = h.map((y, i) => (i / (MAXH - 1) * 100).toFixed(1) + ',' + (30 - Math.min(100, y) * 0.28 - 1).toFixed(1)).join(' ');
+  document.querySelector('#' + id + ' polyline').setAttribute('points', pts);
+}
+
+function pintar(m) {
+  $('#cpuNom').textContent = (m.cpu.nombre || '') + (m.cpu.nucleos ? ' · ' + m.cpu.nucleos + ' hilos' : '');
+  num('#cpuUso', m.cpu.uso, clsPct(m.cpu.uso || 0)); barra('#cpuBar', m.cpu.uso); spark('spCpu', m.cpu.uso);
+  num('#cpuTemp', m.cpu.temp, clsTemp(m.cpu.temp || 0));
+  $('#cpuFuente').textContent = m.cpu.fuenteTemp || 'Sin sensor de temperatura';
+  const g = m.gpu;
+  $('#gpuNom').textContent = g ? g.nombre : 'No detecto GPU NVIDIA';
+  num('#gpuUso', g && g.uso, clsPct(g ? g.uso || 0 : 0)); barra('#gpuBar', g && g.uso); spark('spGpu', g && g.uso);
+  num('#gpuTemp', g && g.temp, clsTemp(g ? g.temp || 0 : 0));
+  const vp = g && g.vramTotal ? Math.round(100 * g.vramUsada / g.vramTotal) : null;
+  $('#vramTxt').textContent = g && g.vramTotal ? gb(g.vramUsada) + ' de ' + gb(g.vramTotal) : ' ';
+  num('#vramPct', vp, clsPct(vp || 0)); barra('#vramBar', vp); spark('spVram', vp);
+  $('#ramTxt').textContent = gb(m.ram.usado) + ' de ' + gb(m.ram.total);
+  num('#ramPct', m.ram.uso, clsPct(m.ram.uso)); barra('#ramBar', m.ram.uso); spark('spRam', m.ram.uso);
+  const cont = $('#discos'); cont.textContent = '';
+  for (const d of m.discos) {
+    const p = Math.round(100 * d.usado / d.total);
+    const div = document.createElement('div'); div.className = 'disco';
+    const t = document.createElement('div');
+    const b = document.createElement('b'); b.textContent = d.letra;
+    t.append(b, ' · ' + gb(d.usado) + ' de ' + gb(d.total) + ' (' + p + '% lleno)');
+    if (d.actividad != null) t.append(' · actividad ' + d.actividad + '% · ↓' + vel(d.lee) + ' ↑' + vel(d.esc));
+    const bar = document.createElement('div'); bar.className = 'bar'; const i = document.createElement('i');
+    i.style.width = p + '%'; i.style.background = color(p >= 95 ? 'hot' : p >= 85 ? 'warn' : 'ok'); bar.append(i);
+    div.append(t, bar); cont.append(div);
+  }
+  if (!m.discos.length) cont.textContent = 'Sin datos de discos.';
+  const n = $('#notas'); n.textContent = '';
+  for (const x of m.notas || []) { const p = document.createElement('p'); p.textContent = 'ℹ ' + x; n.append(p); }
+}
+
+let timer = null;
+async function leer() {
+  try {
+    const r = await fetch('/metricas', { headers: { 'x-cora-code': codigo }, cache: 'no-store' });
+    if (r.status === 401 || r.status === 429) { const e = (await r.json().catch(() => ({}))).error || ''; return pedirCodigo(e); }
+    if (!r.ok) throw new Error(r.status);
+    pintar(await r.json());
+    $('#est').textContent = 'En vivo · ' + new Date().toLocaleTimeString();
+  } catch { $('#est').textContent = 'Sin conexión con el PC… reintentando'; }
+}
+function empezar() {
+  $('#login').hidden = true; $('#app').hidden = false;
+  try { localStorage.setItem('cora:mon', codigo); } catch {}
+  clearInterval(timer); leer(); timer = setInterval(() => { if (!document.hidden) leer(); }, 2000); // en segundo plano no consulta
+}
+function pedirCodigo(msg) {
+  clearInterval(timer); $('#app').hidden = true; $('#login').hidden = false; $('#err').textContent = msg || '';
+  try { localStorage.removeItem('cora:mon'); } catch {}
+}
+$('#ok').onclick = () => { codigo = $('#cod').value.trim(); if (/^\d{6}$/.test(codigo)) empezar(); else $('#err').textContent = 'Son 6 números.'; };
+$('#cod').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('#ok').click(); });
+if (/^\d{6}$/.test(codigo)) empezar(); else pedirCodigo('');
+</script>
+</body>
+</html>
