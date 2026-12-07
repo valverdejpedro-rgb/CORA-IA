@@ -10,14 +10,14 @@
     padding-top:max(env(safe-area-inset-top,0px),var(--safe-area-inset-top,0px));padding-bottom:max(env(safe-area-inset-bottom,0px),var(--safe-area-inset-bottom,0px))}
   *{box-sizing:border-box}[hidden]{display:none!important}
   html,body{height:100%;margin:0}
-  body{background:radial-gradient(ellipse at 50% 30%,#0c2036 0,var(--ink) 65%);color:var(--ice);font:500 17px/1.4 var(--font);display:flex;flex-direction:column;align-items:center;overflow:hidden}
+  body{background:radial-gradient(ellipse at 50% 30%,#0c2036 0,var(--ink) 65%);color:var(--ice);font:500 17px/1.4 var(--font);display:flex;flex-direction:column;align-items:center;overflow-x:hidden;overflow-y:auto}
   header{width:100%;display:flex;justify-content:space-between;align-items:center;padding:14px 18px 6px}
   h1{margin:0;font-size:20px;letter-spacing:.22em;color:var(--cy);font-weight:600}
   #pc{font-size:14px;color:var(--mute);display:flex;align-items:center;gap:7px}
   #dot{width:10px;height:10px;border-radius:50%;background:var(--mute)}
   #dot.on{background:var(--ok);box-shadow:0 0 8px var(--ok)}#dot.off{background:var(--err)}
   main{flex:1;width:100%;max-width:520px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:0 20px;min-height:0}
-  #mic{width:176px;height:176px;border-radius:50%;border:2px solid var(--cy);background:radial-gradient(circle,#10304a 0,var(--panel) 70%);color:var(--cy);display:grid;place-items:center;cursor:pointer;filter:drop-shadow(0 0 14px var(--cy));transition:transform .15s,border-color .2s,color .2s}
+  #mic{flex:none;width:132px;height:132px;border-radius:50%;border:2px solid var(--cy);background:radial-gradient(circle,#10304a 0,var(--panel) 70%);color:var(--cy);display:grid;place-items:center;cursor:pointer;filter:drop-shadow(0 0 14px var(--cy));transition:transform .15s,border-color .2s,color .2s}
   #mic svg{width:64px;height:64px}
   #mic:active{transform:scale(.96)}
   #mic.rec{border-color:var(--err);color:var(--err);filter:drop-shadow(0 0 18px var(--err));animation:pulso 1.1s ease-in-out infinite}
@@ -60,7 +60,8 @@
     <div id="msg">Toca el micrófono y habla</div>
     <div class="caja" id="cEntendi" hidden><small>ENTENDÍ</small><span id="entendi"></span></div>
     <div class="caja" id="cResp" hidden><small>CORA-IA RESPONDE (en el PC)</small><div id="resp"></div></div>
-    <div class="fila"><button class="b" id="verMon">Monitor</button><button class="b" id="verDock">Dock</button><button class="b" id="callar">Callar</button><button class="b" id="cambiar">Cambiar PC</button></div>
+    <div class="fila"><button class="b" id="callar">Callar</button><button class="b" id="cambiar">Cambiar PC</button></div>
+    <div id="menu" style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;width:100%"><button class="b" data-v="sistema">Sistema</button><button class="b" data-v="monitor">Monitor</button><button class="b" data-v="apps">Apps</button><button class="b" data-v="web">Web</button><button class="b" data-v="ventanas">Ventanas</button><button class="b" data-v="avisos">Avisos</button></div>
   </section>
 </main>
 
@@ -217,9 +218,25 @@ $('#callar').onclick = () => { pedir(ip, '/callar', { method: 'POST', timeout: 3
 if (ip && code) iniciarUso(); else mostrar(false);
 
 /* ---------- Monitor ---------- */
-function abrirPanel(vista) { if (!ipValida(ip)) return; $('#monT').textContent = vista === 'dock' ? 'DOCK' : 'MONITOR'; $('#monF').src = `http://${ip}:${PORT}/panel#${code}/${vista}`; $('#monV').hidden = false; }
-$('#verMon').onclick = () => abrirPanel('monitor');
-$('#verDock').onclick = () => abrirPanel('dock');
+function abrirPanel(vista) { if (!ipValida(ip)) return; $('#monT').textContent = vista.toUpperCase(); $('#monF').src = `http://${ip}:${PORT}/panel#${code}/${vista}`; $('#monV').hidden = false; }
+document.querySelectorAll('#menu button').forEach((b) => { b.onclick = () => abrirPanel(b.dataset.v); });
+
+/* ---------- Avisos del PC como notificación del celular ---------- */
+const Notif = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.LocalNotifications;
+let aviN = 0, aviSes = '', aviPermiso = false;
+async function leerAvisos() {
+  if (!ip || !code || !Notif) return;
+  try {
+    const r = await pedir(ip, '/avisos?desde=' + aviN, { timeout: 2500 });
+    const d = r.data;
+    if (!r.ok || !d.ok || !d.activo) return;
+    if (!aviPermiso) aviPermiso = (await Notif.requestPermissions()).display === 'granted';
+    if (aviSes !== d.sesion) { aviSes = d.sesion; aviN = d.ultimo; return; } // lo anterior no se repite
+    aviN = d.ultimo;
+    if (aviPermiso && d.avisos.length) await Notif.schedule({ notifications: d.avisos.map((a) => ({ id: (Date.now() % 1000000000) + (a.n % 1000), title: a.app + ': ' + a.titulo, body: a.texto || ' ' })) });
+  } catch {}
+}
+setInterval(leerAvisos, 3000);
 $('#monVolver').onclick = () => { $('#monF').src = 'about:blank'; $('#monV').hidden = true; }; // al volver deja de consultar
 
 /* ---------- Actualización de la app ----------
