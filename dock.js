@@ -13,17 +13,17 @@ const { spawn, execFile } = require('child_process');
 
 // Teclado numérico: cada toque se escribe en la ventana que esté activa en la laptop (como un teclado físico).
 // Un solo PowerShell queda abierto para que las teclas respondan rápido y en orden.
-const TECLAS = { 0: 96, 1: 97, 2: 98, 3: 99, 4: 100, 5: 101, 6: 102, 7: 103, 8: 104, 9: 105, '*': 106, '+': 107, '-': 109, '.': 110, '/': 111, Enter: 13, Backspace: 8, Tab: 9, Escape: 27 };
+const TECLAS = { 0: 96, 1: 97, 2: 98, 3: 99, 4: 100, 5: 101, 6: 102, 7: 103, 8: 104, 9: 105, '*': 106, '+': 107, '-': 109, '.': 110, '/': 111, Enter: 13, Backspace: 8, Tab: 9, Escape: 27, Delete: 46, ArrowLeft: 37, ArrowUp: 38, ArrowRight: 39, ArrowDown: 40 };
 const PS_TECLAS = String.raw`$ErrorActionPreference='Stop'
-Add-Type -Namespace W -Name K -MemberDefinition '[DllImport("user32.dll")] public static extern void keybd_event(byte k, byte s, uint f, System.UIntPtr e);'
-[Console]::Out.WriteLine('listo')
+Add-Type -TypeDefinition 'using System; using System.Runtime.InteropServices; public static class CoraTecla { [StructLayout(LayoutKind.Sequential)] struct KI { public ushort vk; public ushort scan; public uint flags; public uint time; public IntPtr extra; } [StructLayout(LayoutKind.Sequential)] struct IN { public uint type; public KI ki; public ulong relleno; } [DllImport("user32.dll")] static extern uint SendInput(uint n, IN[] i, int size); static void Uno(ushort vk, ushort scan, uint f) { IN[] a = new IN[1]; a[0].type = 1; a[0].ki.vk = vk; a[0].ki.scan = scan; a[0].ki.flags = f; SendInput(1, a, Marshal.SizeOf(typeof(IN))); } public static void Tecla(ushort vk, uint ext) { Uno(vk, 0, ext); Uno(vk, 0, ext | 2); } public static void Letra(ushort c) { Uno(0, c, 4); Uno(0, c, 6); } }'
 while($null -ne ($l=[Console]::In.ReadLine())){
-  $p=$l.Split(' '); $k=[byte]$p[0]; $x=[uint32]$p[1]
-  [W.K]::keybd_event($k,0,$x,[UIntPtr]::Zero); [W.K]::keybd_event($k,0,($x -bor 2),[UIntPtr]::Zero)
+  $p=$l.Split(' ')
+  if($p[0] -eq 'k'){ [CoraTecla]::Tecla([uint16]$p[1],[uint32]$p[2]) }
+  else { foreach($c in $p[1].Split(',')){ [CoraTecla]::Letra([uint16]$c) } }
   [Console]::Out.WriteLine('ok')
 }`;
 let procT = null, esperando = [], finT = null;
-function pulsarTecla(vk, extendida) {
+function enviarLinea(linea) {
   return new Promise((resolve) => {
     if (!procT) {
       const exe = path.join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe');
@@ -35,12 +35,14 @@ function pulsarTecla(vk, extendida) {
     }
     const t = setTimeout(() => { try { procT && procT.kill(); } catch {} }, 15000);
     esperando.push((ok) => { clearTimeout(t); resolve(ok); });
-    procT.stdin.write(vk + ' ' + (extendida ? 1 : 0) + '\n');
+    procT.stdin.write(linea + '\n');
     clearTimeout(finT); // sin uso durante 5 min: se cierra
     finT = setTimeout(() => { try { procT && procT.stdin.end(); } catch {} }, 5 * 60 * 1000);
     if (finT.unref) finT.unref();
   });
 }
+const pulsarTecla = (vk, extendida) => enviarLinea('k ' + vk + ' ' + (extendida ? 1 : 0));
+const escribirTexto = (t) => enviarLinea('u ' + Array.from({ length: t.length }, (_, i) => t.charCodeAt(i)).join(','));
 const RX_JUEGO = /^URL=(steam|com\.epicgames\.launcher|uplay|origin2?|battlenet|goggalaxy|riotclient):/im;
 
 const LOCAL = process.env.LOCALAPPDATA || '';
@@ -84,7 +86,7 @@ function urlSegura(u) {
 }
 
 // sistema: el módulo ./sistema (usa su motor de audio y ventanas). shell: el de Electron.
-function crear({ dir, sistema, shell, existe = fs.existsSync, lanzarExe, elegirArchivo, teclado = pulsarTecla, icono }) {
+function crear({ dir, sistema, shell, existe = fs.existsSync, lanzarExe, elegirArchivo, teclado = pulsarTecla, escribir = escribirTexto, icono }) {
   const { llamar, leerBus } = sistema._dock;
   const { numerar, validarAccion, guidDe } = sistema._t;
   const archivo = path.join(dir, 'cora-dock.json');
@@ -313,7 +315,12 @@ function crear({ dir, sistema, shell, existe = fs.existsSync, lanzarExe, elegirA
         const k = String(b.tecla);
         if (!Object.prototype.hasOwnProperty.call(TECLAS, k)) return err('Tecla no permitida.');
         // «extendida» = Enter y ÷ del bloque numérico
-        return (await teclado(TECLAS[k], k === 'Enter' || k === '/')) ? { ok: true } : err('La laptop no pudo escribir la tecla.');
+        return (await teclado(TECLAS[k], k === 'Enter' || k === '/' || k === 'Delete' || k.startsWith('Arrow'))) ? { ok: true } : err('La laptop no pudo escribir la tecla.');
+      }
+      case 'texto': {
+        const t = typeof b.texto === 'string' ? b.texto : '';
+        if (!t || t.length > 200 || /[\u0000-\u001f\u007f]/.test(t)) return err('Texto no válido.');
+        return (await escribir(t)) ? { ok: true } : err('La laptop no pudo escribir.');
       }
       case 'examinar': { // el archivo se elige en la laptop: desde el celular nunca llega una ruta
         if (!elegirArchivo) return err('No disponible.');
