@@ -84,7 +84,7 @@ function urlSegura(u) {
 }
 
 // sistema: el módulo ./sistema (usa su motor de audio y ventanas). shell: el de Electron.
-function crear({ dir, sistema, shell, existe = fs.existsSync, lanzarExe, elegirArchivo, teclado = pulsarTecla }) {
+function crear({ dir, sistema, shell, existe = fs.existsSync, lanzarExe, elegirArchivo, teclado = pulsarTecla, icono }) {
   const { llamar, leerBus } = sistema._dock;
   const { numerar, validarAccion, guidDe } = sistema._t;
   const archivo = path.join(dir, 'cora-dock.json');
@@ -96,6 +96,17 @@ function crear({ dir, sistema, shell, existe = fs.existsSync, lanzarExe, elegirA
     if (j && Array.isArray(j.fijadas)) cfg.fijadas = j.fijadas.filter((x) => x && typeof x.id === 'string' && typeof x.nombre === 'string' && typeof x.destino === 'string' && ['exe', 'lnk', 'archivo'].includes(x.tipo)).slice(0, MAX_FIJADAS);
   } catch {}
   const guardar = () => { try { fs.mkdirSync(dir, { recursive: true }); fs.writeFileSync(archivo, JSON.stringify(cfg)); } catch {} };
+
+  // Iconos de los accesos fijados (se leen una vez y quedan en memoria)
+  const cacheIco = new Map();
+  async function iconos() {
+    const out = {};
+    for (const x of cfg.fijadas) {
+      if (!cacheIco.has(x.id) && icono) { try { const u = await icono(x); if (u) cacheIco.set(x.id, u); } catch {} }
+      if (cacheIco.has(x.id)) out[x.id] = cacheIco.get(x.id);
+    }
+    return { ok: true, iconos: out };
+  }
 
   // ---------- Programas instalados (menú Inicio) ----------
   let cat = null; // { t, items }
@@ -329,7 +340,7 @@ function crear({ dir, sistema, shell, existe = fs.existsSync, lanzarExe, elegirA
     }
   }
 
-  return { estado, catalogo, accion, _t: { urlSegura, PROTEGIDAS } };
+  return { estado, catalogo, iconos, accion, _t: { urlSegura, PROTEGIDAS } };
 }
 
 module.exports = { crear };

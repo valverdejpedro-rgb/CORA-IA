@@ -90,6 +90,7 @@ function crearRemoto({ dir, esPrivada, alVoz, alCallar, metricas, dock, avisos }
       visto = Date.now();
       const nombre = ruta.slice(6);
       if (req.method === 'GET' && nombre === 'estado') return responder(res, 200, await dock.estado());
+      if (req.method === 'GET' && nombre === 'iconos' && dock.iconos) return responder(res, 200, await dock.iconos());
       if (req.method === 'GET' && nombre === 'catalogo') return responder(res, 200, await dock.catalogo());
       if (req.method === 'POST') {
         let m = {};

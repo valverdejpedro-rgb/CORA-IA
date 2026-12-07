@@ -1,4 +1,4 @@
-const { app, BrowserWindow, Menu, shell, session, ipcMain, dialog } = require('electron');
+const { app, BrowserWindow, Menu, shell, session, ipcMain, dialog, nativeImage } = require('electron');
 const { autoUpdater } = require('electron-updater');
 const http = require('http');
 const fs = require('fs');
@@ -77,7 +77,32 @@ function pedirVoz(m) {
     try { win.webContents.send('remote:voz', { id, ...m }); } catch { clearTimeout(t); pendientes.delete(id); resolve({ error: 'No pude pasar el audio a CORA-IA.' }); }
   });
 }
-const dock = Dock.crear({ dir: app.getPath('userData'), sistema: Sistema, shell, // Stream Dock (pestaña «Dock» del monitor)
+// Icono de un acceso: el del programa al que apunta el acceso directo (o el que declare el juego)
+async function iconoDe(x) {
+  let ruta = x.destino;
+  if (x.tipo === 'exe' && !path.isAbsolute(ruta)) {
+    const win32 = process.env.SystemRoot || 'C:\\Windows';
+    ruta = [path.join(win32, 'System32', ruta), path.join(win32, ruta)].find((p) => fs.existsSync(p)) || ruta;
+  }
+  if (/\.url$/i.test(ruta)) {
+    const m = fs.readFileSync(ruta, 'utf8').match(/^IconFile=(.+)$/im);
+    if (m) ruta = m[1].trim();
+  } else if (/\.lnk$/i.test(ruta)) {
+    try {
+      const l = shell.readShortcutLink(ruta);
+      const p = [l.icon, l.target].find((c) => c && fs.existsSync(c));
+      if (p) ruta = p;
+    } catch {}
+  }
+  if (/\.ico$/i.test(ruta)) {
+    const img = nativeImage.createFromPath(ruta);
+    if (!img.isEmpty()) return img.resize({ width: 48, height: 48 }).toDataURL();
+  }
+  const img = await app.getFileIcon(ruta, { size: 'large' });
+  return img.isEmpty() ? '' : img.toDataURL();
+}
+const dock = Dock.crear({
+  icono: iconoDe, dir: app.getPath('userData'), sistema: Sistema, shell, // Stream Dock (pestaña «Dock» del monitor)
   elegirArchivo: async () => {
     const r = await dialog.showOpenDialog({ title: 'Elegir juego o programa para el Dock', properties: ['openFile', 'dontAddToRecent', 'noResolveAliases'], filters: [{ name: 'Juegos y programas', extensions: ['exe', 'lnk', 'url'] }] });
     return r.canceled ? '' : r.filePaths[0] || '';
