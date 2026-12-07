@@ -44,6 +44,29 @@ jobs:
             if [ "$T" = "null" ]; then gh release delete "$GITHUB_REF_NAME" --yes; echo "Release incompleta eliminada."; fi
           fi
 
+  monitor:
+    # CORA Monitor para equipos viejos (Windows 7/8/8.1): Electron 22, la última versión compatible
+    needs: build
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Versión de la etiqueta
+        shell: bash
+        working-directory: monitor-pc
+        run: npm version "${GITHUB_REF_NAME#v}" --no-git-tag-version --allow-same-version
+      - name: Instalar y compilar
+        working-directory: monitor-pc
+        run: |
+          npm install
+          npx electron-builder --win --publish never
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.ref_name }}
+          files: monitor-pc/dist/CORA-Monitor-Setup-*.exe
+
   android:
     # Solo se publica la APK si el instalador de PC quedó bien: así nunca hay una release "a medias"
     needs: build
