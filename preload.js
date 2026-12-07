@@ -42,6 +42,7 @@ contextBridge.exposeInMainWorld('coraRemote', {
   config: () => ipcRenderer.invoke('remote:config'),
   activar: (v) => ipcRenderer.invoke('remote:activar', !!v),
   nuevoCodigo: () => ipcRenderer.invoke('remote:nuevo'),
+  abrirMonitor: () => ipcRenderer.invoke('monitor:abrir'),
   publicar: (s) => ipcRenderer.send('remote:publicar', s),
   responder: (id, r) => ipcRenderer.send('remote:resultado', id, r),
   onVoz: (cb) => ipcRenderer.on('remote:voz', (_e, m) => cb(m)),

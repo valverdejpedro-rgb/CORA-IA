@@ -8,6 +8,8 @@ const { proxyFetch, buscarWeb, leerPagina, _t } = require('./netproxy');
 const { sintetizar } = require('./tts');
 const Sistema = require('./sistema');
 const { crearRemoto } = require('./remote');
+const Metricas = require('./metricas');
+const monitor = Metricas.crear(); // solo trabaja mientras alguien mira el panel
 
 // Servimos app/ en localhost con puerto fijo (solo este equipo): así localStorage
 // (tus claves y ajustes) se conserva entre actualizaciones.
@@ -77,6 +79,7 @@ const remoto = crearRemoto({
   esPrivada: (ip) => _t.privada(ip),
   alVoz: pedirVoz,
   alCallar: () => { try { win && win.webContents.send('remote:callar'); } catch {} },
+  metricas: () => monitor.leer(),
 });
 ipcMain.on('remote:resultado', (e, id, r) => {
   if (!trusted(e)) return;
@@ -87,6 +90,21 @@ ipcMain.on('remote:publicar', (e, s) => { if (trusted(e)) remoto.publicar(s); })
 ipcMain.handle('remote:config', (e) => trusted(e) ? remoto.info() : null);
 ipcMain.handle('remote:activar', (e, v) => { if (!trusted(e)) return null; remoto.activar(v); return remoto.info(); });
 ipcMain.handle('remote:nuevo', (e) => { if (!trusted(e)) return null; remoto.nuevoCodigo(); return remoto.info(); });
+
+// ---- Monitor del equipo: ventana propia que usa el mismo panel que el celular ----
+let winMon = null;
+ipcMain.handle('monitor:abrir', (e) => {
+  if (!trusted(e)) return { ok: false, error: 'No permitido.' };
+  const i = remoto.info();
+  if (!i.activo) return { ok: false, error: 'Activa «Micrófono del celular / otros dispositivos» en Ajustes para usar el monitor.' };
+  if (winMon && !winMon.isDestroyed()) { winMon.focus(); return { ok: true }; }
+  winMon = new BrowserWindow({ width: 760, height: 820, backgroundColor: '#050b14', title: 'CORA Monitor', autoHideMenuBar: true,
+    webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true } });
+  winMon.loadURL(`http://127.0.0.1:${i.puerto}/panel#${i.codigo}`);
+  winMon.on('closed', () => { winMon = null; });
+  return { ok: true };
+});
+app.on('before-quit', () => { try { monitor.detener(); } catch {} });
 
 // ---- Versión instalada y actualizaciones ----
 let lastStatus = { estado: 'inicio' };

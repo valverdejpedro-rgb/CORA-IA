@@ -24,6 +24,13 @@ Vincular (una sola vez):
 
 Seguridad: solo acepta conexiones de la red local, exige el código, bloquea 5 minutos tras 5 intentos fallidos y se puede apagar o cambiar el código en Ajustes. Si el router le cambia la dirección al PC, el celular lo vuelve a buscar solo.
 
+## Monitor del equipo (temperaturas y uso)
+Muestra uso y temperatura de CPU y GPU, VRAM, RAM y discos (espacio, actividad y velocidad). Solo lee: no toca ventiladores ni configuraciones.
+- En el PC: **Ajustes → Abrir monitor**. En otro equipo o el celular: abre en el navegador `http://IP-DEL-PC:38428/panel` (la dirección aparece en Ajustes) y escribe el código de 6 números.
+- No carga la laptop: solo consulta mientras la página está abierta y en primer plano; a los 12 s sin nadie mirando se detiene todo.
+- GPU: usa `nvidia-smi` (viene con el driver de NVIDIA). Temperatura de CPU: abre **LibreHardwareMonitor** como administrador y activa *Options → Remote Web Server → Run*; sin eso muestra una zona térmica aproximada de Windows, si existe.
+- Colores de temperatura: verde hasta 74 °C, ámbar 75-87 °C, rojo desde 88 °C.
+
 ## Android (APK)
 Cada release genera `CORA-Mic-X.Y.Z.apk` en la página de la release. Se instala permitiendo «instalar apps de origen desconocido». Pide permiso de micrófono la primera vez.
 La APK se firma con una llave que vive en los **secretos de GitHub** (`ANDROID_KEYSTORE_BASE64` y `ANDROID_KEYSTORE_PASSWORD`), nunca dentro del proyecto.
@@ -34,7 +41,8 @@ La app instalada del PC se actualiza sola al abrirse.
 
 ## Archivos
 - `main.js`, `preload.js`: ventana, actualizaciones y puente seguro.
-- `remote.js`: servidor local que recibe la voz del celular.
+- `remote.js`: servidor local que recibe la voz del celular y sirve el monitor (`/panel`, `/metricas`).
+- `metricas.js`: lectura de CPU, RAM, discos, GPU y temperaturas. `app/panel.html`: pantalla del monitor.
 - `browser.js`: control del navegador (Playwright). `netproxy.js`: llamadas a Groq/Gemini/OpenRouter, búsqueda web y lectura de páginas.
 - `app/index.html`: interfaz y cerebro del PC.
 - `mobile/index.html`: app del celular (solo micrófono). `android/`: proyecto Android.

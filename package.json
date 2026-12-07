@@ -35,6 +35,7 @@
       "tts.js",
       "sistema.js",
       "remote.js",
+      "metricas.js",
       "app/**/*"
     ],
     "win": {

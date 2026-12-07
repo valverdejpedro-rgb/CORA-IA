@@ -10,7 +10,7 @@ const crypto = require('crypto');
 const PORT = 38428;
 const MAX_BODY = 6 * 1024 * 1024; // ~6 MB (unos 60 s de voz)
 
-function crearRemoto({ dir, esPrivada, alVoz, alCallar }) {
+function crearRemoto({ dir, esPrivada, alVoz, alCallar, metricas }) {
   const file = path.join(dir, 'cora-celular.json');
   const cfg = { activo: true, codigo: '' };
   try { Object.assign(cfg, JSON.parse(fs.readFileSync(file, 'utf8'))); } catch {}
@@ -53,6 +53,14 @@ function crearRemoto({ dir, esPrivada, alVoz, alCallar }) {
     const ruta = (req.url || '/').split('?')[0];
     // Identificación sin código (solo dice quién es; sirve para encontrar el PC en la red)
     if (req.method === 'GET' && ruta === '/hola') return responder(res, 200, { app: 'CORA-IA' });
+    // Página del monitor (no lleva datos: estos se piden aparte y exigen el código)
+    if (req.method === 'GET' && (ruta === '/panel' || ruta === '/panel.html')) {
+      try {
+        const html = fs.readFileSync(path.join(__dirname, 'app', 'panel.html'));
+        res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
+        return res.end(html);
+      } catch { return responder(res, 404, { error: 'No existe.' }); }
+    }
 
     // Todo lo demás exige el código
     const f = fallos.get(ip);
@@ -65,6 +73,10 @@ function crearRemoto({ dir, esPrivada, alVoz, alCallar }) {
     fallos.delete(ip);
 
     if (req.method === 'GET' && ruta === '/estado') { visto = Date.now(); return responder(res, 200, { ok: true, ...ultimo }); }
+    if (req.method === 'GET' && ruta === '/metricas') {
+      if (typeof metricas !== 'function') return responder(res, 404, { error: 'No existe.' });
+      return responder(res, 200, metricas());
+    }
     if (req.method === 'POST' && ruta === '/callar') { try { alCallar(); } catch {} return responder(res, 200, { ok: true }); }
     if (req.method === 'POST' && ruta === '/voz') {
       let m;
