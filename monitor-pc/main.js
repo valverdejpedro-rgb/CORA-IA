@@ -10,7 +10,7 @@ const inicio = (cambiar) => win.loadFile(path.join(__dirname, 'index.html'), { q
 function crear() {
   win = new BrowserWindow({
     width: 780, height: 840, minWidth: 420, minHeight: 500, backgroundColor: '#050b14', title: 'CORA Monitor',
-    webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true },
+    webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true, backgroundThrottling: false },
   });
   Menu.setApplicationMenu(Menu.buildFromTemplate([
     { label: 'CORA Monitor', submenu: [
@@ -30,6 +30,7 @@ function crear() {
 
 if (!app.requestSingleInstanceLock()) app.quit();
 else {
+  app.setAppUserModelId('com.pedro.coramonitor'); // necesario para las notificaciones de Windows
   app.on('second-instance', () => { if (win) { if (win.isMinimized()) win.restore(); win.focus(); } });
   app.whenReady().then(crear);
   app.on('window-all-closed', () => app.quit());
