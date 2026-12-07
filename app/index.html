@@ -160,6 +160,8 @@
     <span>Dirección del PC: <b id="celDir">…</b></span>
     <span>Código: <b id="celCod" style="letter-spacing:.15em">······</b></span>
     <button type="button" class="mini" id="celNuevo" title="Genera otro código de 6 números">Cambiar código</button>
+    <button type="button" class="mini" id="monAbrir" title="Temperaturas y uso de CPU, GPU, VRAM, RAM y discos">Abrir monitor</button>
+    <span style="flex-basis:100%;font-size:14px">Monitor desde otro equipo: abre en su navegador <b id="monDir">…</b> (misma red Wi-Fi) y escribe el código. Solo consulta mientras la página está abierta.</span>
     <span id="celEstado" style="flex-basis:100%;font-size:14px"></span>
   </div>
   </div>
@@ -864,12 +866,14 @@ if (window.coraRemote) {
     $('#celActivo').checked = !!i.activo;
     $('#celDir').textContent = i.ips && i.ips.length ? i.ips.join('  o  ') : 'sin Wi-Fi detectado';
     $('#celCod').textContent = i.codigo || '······';
+    $('#monDir').textContent = i.ips && i.ips.length ? i.ips.map((x) => 'http://' + x + ':' + i.puerto + '/panel').join('  o  ') : '(sin Wi-Fi detectado)';
     $('#celEstado').textContent = !i.activo ? 'Apagado: el celular no puede conectarse.'
       : i.error ? 'Error: ' + i.error
       : i.conectado ? 'Celular conectado.' : 'Esperando al celular (misma red Wi-Fi). Si Windows pregunta por el firewall, pulsa Permitir.';
   }
   $('#celActivo').onchange = async (e) => { await R.activar(e.target.checked); pintarCel(); };
   $('#celNuevo').onclick = async () => { await R.nuevoCodigo(); pintarCel(); };
+  $('#monAbrir').onclick = async () => { const r = await R.abrirMonitor(); if (r && !r.ok) addEl('chip', r.error); };
   pintarCel(); setInterval(pintarCel, 3000);
 
   R.onCallar(() => stopSpeaking());
