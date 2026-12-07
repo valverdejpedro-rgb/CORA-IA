@@ -36,7 +36,7 @@
 
   /* ---- Pestañas ---- */
   header{flex-wrap:wrap}
-  #tabs{display:flex;gap:6px}
+  #tabs{display:flex;gap:6px;flex-wrap:wrap}
   #tabs button{font:600 14px 'Segoe UI',system-ui,sans-serif;letter-spacing:.08em;background:var(--panel);color:var(--mute);border:1px solid var(--line);border-radius:10px;padding:7px 16px;cursor:pointer}
   #tabs button.on{color:var(--ice);border-color:var(--cy);box-shadow:0 0 10px rgba(79,216,255,.25)}
   /* ---- Dock ---- */
@@ -96,7 +96,7 @@
 </div>
 
 <div id="app" hidden>
-  <header><h1>CORA</h1><nav id="tabs"><button type="button" data-v="monitor" class="on">Monitor</button><button type="button" data-v="dock">Dock</button></nav><div id="est">Conectando…</div></header>
+  <header><h1>CORA</h1><nav id="tabs"><button type="button" data-v="sistema">Sistema</button><button type="button" data-v="monitor">Monitor</button><button type="button" data-v="apps">Apps</button><button type="button" data-v="web">Web</button><button type="button" data-v="ventanas">Ventanas</button><button type="button" data-v="avisos">Avisos</button></nav><div id="est">Conectando…</div></header>
   <div id="vMon">
   <main>
     <section class="card" id="cCpu"><h2>CPU</h2><div class="sub" id="cpuNom"></div>
@@ -107,6 +107,7 @@
       <div class="fila"><div><span class="big" id="gpuUso">–</span><small>%</small><span class="lbl">uso</span></div>
       <div><span class="big" id="gpuTemp">–</span><small>°C</small><span class="lbl">temperatura</span></div></div>
       <div class="bar"><i id="gpuBar"></i></div><svg class="sp" id="spGpu" viewBox="0 0 100 30" preserveAspectRatio="none"><polyline points=""/></svg></section>
+    <div id="otrasGpu" style="display:contents"></div>
     <section class="card" id="cVram"><h2>VRAM</h2><div class="sub" id="vramTxt">&nbsp;</div>
       <div class="fila"><div><span class="big" id="vramPct">–</span><small>%</small><span class="lbl">en uso</span></div></div>
       <div class="bar"><i id="vramBar"></i></div><svg class="sp" id="spVram" viewBox="0 0 100 30" preserveAspectRatio="none"><polyline points=""/></svg></section>
@@ -118,23 +119,31 @@
   <div class="notas" id="notas"></div>
   </div>
 
+  <div id="vAvi" hidden><main><section class="card ancha"><div class="hd"><h2>Notificaciones de la laptop</h2><button type="button" class="btn chico" id="bAvi">Activar</button></div>
+    <div class="sub" id="aviEst"></div><div id="aviL"></div></section></main></div>
+
   <!-- ================= STREAM DOCK ================= -->
   <div id="vDock" hidden>
     <main>
-      <section class="card"><div class="hd"><h2>Volumen · salidas</h2></div><div id="dSal"></div><div class="vacio" id="dSalV" hidden>Sin salidas de sonido activas.</div></section>
-      <section class="card"><div class="hd"><h2>Volumen · aplicaciones</h2></div><div id="dApp"></div><div class="vacio" id="dAppV" hidden>Ninguna aplicación está usando sonido ahora. Aparecen cuando suenan.</div></section>
-      <section class="card"><div class="hd"><h2>Micrófonos</h2><button type="button" class="btn chico" id="bMicTodos">Silenciar todos</button></div><div id="dMic"></div><div class="vacio" id="dMicV" hidden>Sin micrófonos activos.</div></section>
-      <section class="card ancha" id="cAcc"><div class="hd"><h2>Accesos</h2><button type="button" class="btn chico" id="bEditar">Editar</button></div><div class="tiles" id="dAcc"></div></section>
-      <section class="card ancha"><div class="hd"><h2>Navegadores</h2></div><div id="dNav"></div>
+      <section class="card" data-g="sistema"><div class="hd"><h2>Volumen · salidas</h2></div><div id="dSal"></div><div class="vacio" id="dSalV" hidden>Sin salidas de sonido activas.</div></section>
+      <section class="card" data-g="sistema"><div class="hd"><h2>Volumen · aplicaciones</h2></div><div id="dApp"></div><div class="vacio" id="dAppV" hidden>Ninguna aplicación está usando sonido ahora. Aparecen cuando suenan.</div></section>
+      <section class="card" data-g="sistema"><div class="hd"><h2>Micrófonos</h2><button type="button" class="btn chico" id="bMicTodos">Silenciar todos</button></div><div id="dMic"></div><div class="vacio" id="dMicV" hidden>Sin micrófonos activos.</div></section>
+      <section class="card ancha" id="cAcc" data-g="apps"><div class="hd"><h2>Accesos</h2><button type="button" class="btn chico" id="bEditar">Editar</button></div><div class="tiles" id="dAcc"></div></section>
+      <section class="card" data-g="apps"><div class="hd"><h2>Calculadora</h2></div>
+        <input id="calcTxt" readonly aria-label="Operación" placeholder="0" style="width:100%;font:600 24px 'Segoe UI',sans-serif;text-align:right;background:#0a1422;color:var(--ice);border:1px solid var(--line);border-radius:10px;padding:8px 10px">
+        <div id="teclas" style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:8px"></div>
+        <div class="sub">Pulsa = y la operación se resuelve en la Calculadora de la laptop.</div></section>
+      <section class="card ancha" data-g="web"><div class="hd"><h2>Navegadores</h2></div><div id="dNav"></div>
         <div class="urlf"><input id="url" type="text" inputmode="url" autocomplete="off" autocapitalize="off" placeholder="Abrir una dirección web (ej. youtube.com)" aria-label="Dirección web"><select id="navSel" aria-label="Navegador"></select><button type="button" class="btn" id="bIr">Abrir</button></div>
         <div class="tiles" id="dSit"></div></section>
-      <section class="card ancha"><div class="hd"><h2>Ventanas abiertas</h2></div><div id="dVen"></div><div class="vacio" id="dVenV" hidden>No veo ventanas abiertas.</div></section>
+      <section class="card ancha" data-g="ventanas"><div class="hd"><h2>Ventanas abiertas</h2></div><div id="dVen"></div><div class="vacio" id="dVenV" hidden>No veo ventanas abiertas.</div></section>
     </main>
   </div>
 </div>
 
 <div id="modal" hidden><div class="in">
   <div class="hd"><h2 style="font-size:15px;color:var(--cy)">Agregar acceso</h2><button type="button" class="btn chico" id="mCerrar">Cerrar</button></div>
+  <button type="button" class="btn" id="mExaminar" style="margin-top:8px">Elegir juego o programa en la laptop…</button>
   <input id="mBuscar" type="text" autocomplete="off" placeholder="Buscar programa…" aria-label="Buscar programa">
   <div id="cat"></div>
 </div></div>
@@ -147,9 +156,11 @@ let codigo = '', vista = 'monitor';
 try {
   const h = (location.hash || '').replace('#', '').split('/');   // «123456» o «123456/dock»
   codigo = h[0] || localStorage.getItem('cora:mon') || '';
-  vista = h[1] === 'dock' || h[1] === 'monitor' ? h[1] : (localStorage.getItem('cora:vista') || 'monitor');
+  vista = h[1] || localStorage.getItem('cora:vista') || 'sistema';
 } catch {}
-if (vista !== 'dock') vista = 'monitor';
+const VISTAS = ['sistema', 'monitor', 'apps', 'web', 'ventanas', 'avisos'];
+const esDock = () => vista !== 'monitor' && vista !== 'avisos';
+if (!VISTAS.includes(vista)) vista = 'sistema';
 const gb = (b) => (b / 1073741824).toFixed(b >= 10 * 1073741824 ? 0 : 1) + ' GB';
 const vel = (b) => b >= 1048576 ? (b / 1048576).toFixed(1) + ' MB/s' : Math.round(b / 1024) + ' KB/s';
 const clsPct = (p) => (p >= 90 ? 'hot' : p >= 70 ? 'warn' : 'ok');
@@ -173,6 +184,16 @@ function pintar(m) {
   $('#gpuNom').textContent = g ? g.nombre : 'No detecto GPU NVIDIA';
   num('#gpuUso', g && g.uso, clsPct(g ? g.uso || 0 : 0)); barra('#gpuBar', g && g.uso); spark('spGpu', g && g.uso);
   num('#gpuTemp', g && g.temp, clsTemp(g ? g.temp || 0 : 0));
+  const og = $('#otrasGpu'); og.textContent = '';
+  for (const x of m.otrasGpu || []) {
+    const c = el('section', 'card'), fila = el('div', 'fila');
+    const dato = (v, u, l, cls) => { const d = el('div'); d.append(el('span', 'big ' + (v == null ? '' : cls), v == null ? '–' : v), el('small', null, u), el('span', 'lbl', l)); return d; };
+    fila.append(dato(x.uso, '%', 'uso', clsPct(x.uso || 0)), dato(x.temp, '°C', 'temperatura', clsTemp(x.temp || 0)));
+    const bar = el('div', 'bar'), i = el('i'); i.style.width = (x.uso || 0) + '%'; i.style.background = color(clsPct(x.uso || 0)); bar.append(i);
+    c.append(el('h2', null, 'GPU ' + String(x.marca).toUpperCase()), el('div', 'sub', x.nombre), fila, bar,
+      el('div', 'sub', [x.notaTemp, x.vramUsada != null ? 'Memoria en uso: ' + gb(x.vramUsada) : ''].filter(Boolean).join(' · ')));
+    og.append(c);
+  }
   const vp = g && g.vramTotal ? Math.round(100 * g.vramUsada / g.vramTotal) : null;
   $('#vramTxt').textContent = g && g.vramTotal ? gb(g.vramUsada) + ' de ' + gb(g.vramTotal) : ' ';
   num('#vramPct', vp, clsPct(vp || 0)); barra('#vramBar', vp); spark('spVram', vp);
@@ -207,13 +228,15 @@ async function leer() {
 }
 function sondear() {
   clearInterval(timer);
-  if (vista === 'dock') { leerDock(); timer = setInterval(() => { if (!document.hidden && !modalAbierto()) leerDock(); }, 3500); }
+  if (vista === 'avisos') return;
+  if (esDock()) { leerDock(); timer = setInterval(() => { if (!document.hidden && !modalAbierto()) leerDock(); }, 3500); }
   else { leer(); timer = setInterval(() => { if (!document.hidden) leer(); }, 2000); }  // en segundo plano no consulta
 }
 function ponerVista(v) {
-  vista = v === 'dock' ? 'dock' : 'monitor';
+  vista = VISTAS.includes(v) ? v : 'sistema';
   try { localStorage.setItem('cora:vista', vista); } catch {}
-  $('#vMon').hidden = vista !== 'monitor'; $('#vDock').hidden = vista !== 'dock';
+  $('#vMon').hidden = vista !== 'monitor'; $('#vDock').hidden = !esDock(); $('#vAvi').hidden = vista !== 'avisos';
+  document.querySelectorAll('[data-g]').forEach((s) => { s.hidden = s.dataset.g !== vista; });
   document.querySelectorAll('#tabs button').forEach((b) => b.classList.toggle('on', b.dataset.v === vista));
   $('#est').textContent = 'Conectando…';
   sondear();
@@ -235,7 +258,7 @@ $('#cod').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('#ok').c
 let toastT = 0;
 function aviso(t, esErr) { const e = $('#toast'); e.textContent = t; e.className = esErr ? 'err' : ''; e.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => { e.hidden = true; }, esErr ? 5000 : 2600); }
 async function api(ruta, body) {
-  const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 30000);
+  const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), ruta === '/dock/examinar' ? 180000 : 30000);
   try {
     const h = { 'x-cora-code': codigo }; if (body) h['content-type'] = 'application/json';
     const r = await fetch(ruta, { method: body ? 'POST' : 'GET', headers: h, body: body ? JSON.stringify(body) : undefined, cache: 'no-store', signal: ctl.signal });
@@ -303,17 +326,24 @@ function ponerVol(r, d, txtMute, txtVoz, nombre) {
 }
 const cerrarApp = (app) => hacer('/dock/cerrar', { app }, (r) => 'Cerré ' + r.app + (r.quedan ? ' (aún tiene ' + r.quedan + ' ventana' + (r.quedan === 1 ? '' : 's') + ' abierta' + (r.quedan === 1 ? '' : 's') + ': puede estar pidiendo guardar)' : ''));
 
+function botonUsar(r, donde) {
+  const b = el('button', 'btn chico', 'Usar este'); b.type = 'button';
+  pulsado(b, () => hacer('/dock/usar', { donde, id: r.dataset.k }, (x) => 'Ahora se usa ' + x.nombre));
+  r._.usar = b; r._.top.append(b);
+}
 function pintarDock(d) {
   // Salidas
   lista($('#dSal'), $('#dSalV'), d.salida, (x) => x.id,
     () => filaVol({
       volumen: (r, v) => hacer('/dock/volumen', { donde: 'salida', id: r.dataset.k, accion: 'establecer', valor: v }),
       alternar: (r) => hacer('/dock/volumen', { donde: 'salida', id: r.dataset.k, accion: 'alternar' }),
+      extra: (r) => botonUsar(r, 'salida'),
     }),
     (r, x) => {
       const n = document.createDocumentFragment(); n.append(x.etiqueta);
       if (x.activo) n.append(Object.assign(el('span', 'badge', 'EN USO')));
       ponerVol(r, x, 'Sin sonido', 'Silenciar', n);
+      r._.usar.hidden = !!x.activo;
       r.title = x.tecnico || '';
     });
   // Aplicaciones con sonido
@@ -335,8 +365,9 @@ function pintarDock(d) {
       mic: true,
       volumen: (r, v) => hacer('/dock/volumen', { donde: 'entrada', id: r.dataset.k, accion: 'establecer', valor: v }),
       alternar: (r) => hacer('/dock/volumen', { donde: 'entrada', id: r.dataset.k, accion: 'alternar' }),
+      extra: (r) => botonUsar(r, 'entrada'),
     }),
-    (r, x) => { ponerVol(r, x, 'Activar mic', 'Silenciar mic', x.etiqueta); r.title = x.tecnico || ''; });
+    (r, x) => { const n = document.createDocumentFragment(); n.append(x.etiqueta); if (x.activo) n.append(el('span', 'badge', 'EN USO')); ponerVol(r, x, 'Activar mic', 'Silenciar mic', n); r._.usar.hidden = !!x.activo; r.title = x.tecnico || ''; });
   const todosMudos = d.entrada.length > 0 && d.entrada.every((x) => x.silenciado);
   const bm = $('#bMicTodos'); bm.hidden = d.entrada.length < 1; bm.dataset.accion = todosMudos ? 'activar_sonido' : 'silenciar';
   bm.textContent = todosMudos ? 'Activar todos' : 'Silenciar todos';
@@ -398,7 +429,7 @@ $('#bEditar').onclick = () => { const c = $('#cAcc'); c.classList.toggle('editan
 // Estado del Dock
 let leyendo = false, pendiente = false;
 async function leerDock(ahora) {
-  if (vista !== 'dock') return;
+  if (!esDock()) return;
   if (leyendo) { if (ahora) pendiente = true; return; }
   leyendo = true;
   try {
@@ -430,7 +461,43 @@ async function abrirModal() {
   pintarCat();
 }
 $('#mBuscar').addEventListener('input', pintarCat);
+$('#mExaminar').onclick = () => { aviso('Elige el archivo en la ventana que se abre en la laptop'); hacer('/dock/examinar', {}, (r) => 'Agregado: ' + r.nombre); };
+
+// Calculadora: la operación se arma aquí y se escribe en la Calculadora del PC
+const calc = $('#calcTxt');
+for (const k of ['C', '⌫', '/', '*', '7', '8', '9', '-', '4', '5', '6', '+', '1', '2', '3', '=', '0', '.']) {
+  const b = el('button', 'btn', { '/': '÷', '*': '×' }[k] || k); b.type = 'button';
+  b.onclick = () => {
+    if (k === 'C') calc.value = '';
+    else if (k === '⌫') calc.value = calc.value.slice(0, -1);
+    else if (k === '=') { if (calc.value) hacer('/dock/calc', { teclas: calc.value }, 'Enviado a la Calculadora').then((r) => { if (r && r.ok) calc.value = ''; }); }
+    else if (calc.value.length < 40) calc.value += k;
+  };
+  $('#teclas').append(b);
+}
 $('#mCerrar').onclick = () => { $('#modal').hidden = true; leerDock(true); };
+
+// Avisos: se consultan en cualquier pestaña. En la otra laptop salen como notificación de Windows.
+let aviN = 0, aviSes = '', aviActivo = false;
+const dentroDeApk = window.parent !== window; // en el celular las notificaciones las pone la app
+async function leerAvisos() {
+  if ($('#app').hidden) return;
+  try {
+    const d = await api('/avisos?desde=' + aviN);
+    if (!d || !d.ok) return;
+    const primera = aviSes !== d.sesion;
+    if (primera) { aviSes = d.sesion; $('#aviL').textContent = ''; if (aviN) { aviN = 0; aviSes = ''; return; } }
+    aviActivo = d.activo; aviN = d.ultimo;
+    $('#bAvi').textContent = d.activo ? 'Desactivar' : 'Activar';
+    $('#aviEst').textContent = d.error || (d.activo ? 'Activado. Aquí aparecen las notificaciones nuevas.' : 'Desactivado. Al activarlo, el texto de las notificaciones viaja por tu Wi-Fi a tus dispositivos vinculados.');
+    for (const a of d.avisos) {
+      const f = el('div', 'vrow'); f.append(el('div', 'vname', a.app + ' · ' + a.titulo), el('div', 'sub', a.texto)); $('#aviL').prepend(f);
+      if (!primera && !dentroDeApk) { aviso(a.app + ': ' + a.titulo); try { new Notification(a.app + ': ' + a.titulo, { body: a.texto }); } catch {} }
+    }
+  } catch {}
+}
+$('#bAvi').onclick = () => hacer('/avisos', { activo: !aviActivo }).then(leerAvisos);
+setInterval(leerAvisos, 3000);
 
 if (/^\d{6}$/.test(codigo)) empezar(); else pedirCodigo('');
 </script>
