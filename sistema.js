@@ -135,6 +135,17 @@ namespace Cora
         [PreserveSig] int GetMute([MarshalAs(UnmanagedType.Bool)] out bool mute);
     }
 
+    // Interfaz de Windows para cambiar el dispositivo predeterminado
+    [ComImport, Guid("870af99c-171d-4f9e-af0d-e63df40c2bc9")]
+    class PolicyConfigCom { }
+
+    [ComImport, Guid("f8679f50-850a-41cf-9c72-430f290290c8"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    interface IPolicyConfig
+    {
+        void N1(); void N2(); void N3(); void N4(); void N5(); void N6(); void N7(); void N8(); void N9(); void N10();
+        [PreserveSig] int SetDefaultEndpoint([MarshalAs(UnmanagedType.LPWStr)] string id, int role);
+    }
+
     class Dev
     {
         public string Id; public string Name; public uint Form; public bool Def; public IMMDevice Obj;
@@ -355,6 +366,12 @@ namespace Cora
                     if ((id == null || id.Length == 0) ? d.Def : (d.Id == id)) { dev = d.Obj; nombre = d.Name; devId = d.Id; break; }
                 }
                 if (dev == null) return Error("No encontre ese dispositivo (puede estar desconectado).");
+                if (accion == "usar")
+                {
+                    IPolicyConfig pc = (IPolicyConfig)new PolicyConfigCom();
+                    for (int rol = 0; rol < 3; rol++) if (pc.SetDefaultEndpoint(devId, rol) != 0) return Error("Windows no dejo cambiar de dispositivo.");
+                    return "{\\"ok\\":true,\\"id\\":\\"" + Esc(devId) + "\\",\\"nombre\\":\\"" + Esc(nombre) + "\\"}";
+                }
                 IAudioEndpointVolume v = VolumenDe(dev);
                 if (v == null) return Error("Ese dispositivo no permite controlar el volumen.");
                 float actual; bool mute;

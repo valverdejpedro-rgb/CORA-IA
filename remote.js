@@ -10,7 +10,7 @@ const crypto = require('crypto');
 const PORT = 38428;
 const MAX_BODY = 6 * 1024 * 1024; // ~6 MB (unos 60 s de voz)
 
-function crearRemoto({ dir, esPrivada, alVoz, alCallar, metricas, dock }) {
+function crearRemoto({ dir, esPrivada, alVoz, alCallar, metricas, dock, avisos }) {
   const file = path.join(dir, 'cora-celular.json');
   const cfg = { activo: true, codigo: '' };
   try { Object.assign(cfg, JSON.parse(fs.readFileSync(file, 'utf8'))); } catch {}
@@ -76,6 +76,13 @@ function crearRemoto({ dir, esPrivada, alVoz, alCallar, metricas, dock }) {
     if (req.method === 'GET' && ruta === '/metricas') {
       if (typeof metricas !== 'function') return responder(res, 404, { error: 'No existe.' });
       return responder(res, 200, metricas());
+    }
+    if (ruta === '/avisos' && avisos) {
+      if (req.method === 'GET') return responder(res, 200, avisos.leer(new URL(req.url, 'http://x').searchParams.get('desde')));
+      if (req.method === 'POST') {
+        let m; try { m = JSON.parse(await leerCuerpo(req)); } catch { return responder(res, 400, { error: 'Mensaje no válido.' }); }
+        return responder(res, 200, avisos.activar(!!m && m.activo === true));
+      }
     }
     // Stream Dock: volumen, micrófonos, abrir y cerrar aplicaciones (lista cerrada, ver dock.js)
     if (ruta.startsWith('/dock/')) {

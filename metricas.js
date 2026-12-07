@@ -49,6 +49,40 @@ function parseLHM(arbol) {
   return { temp: max.t, sensor: max.nombre };
 }
 
+// Tarjetas gráficas según LibreHardwareMonitor (sirve para AMD, que nvidia-smi no ve)
+function parseGPUs(arbol) {
+  const out = [];
+  const marca = (n) => {
+    const s = String(n.ImageURL || '') + ' ' + String(n.HardwareId || '');
+    const m = s.match(/(nvidia|ati|amd|intel)\.png|gpu-(nvidia|amd|ati|intel)/i);
+    const x = m && (m[1] || m[2]).toLowerCase();
+    return x === 'ati' ? 'amd' : x;
+  };
+  const valor = (v) => num(String(v || '').replace(/[^\d.,-]/g, '') || 'x');
+  function leerGpu(g, tipo) {
+    const s = { Temperatures: [], Load: [], Data: [] };
+    for (const grupo of g.Children || []) {
+      const k = /temperat/i.test(grupo.Text) ? 'Temperatures' : /^load|carga/i.test(grupo.Text) ? 'Load' : /data|datos/i.test(grupo.Text) ? 'Data' : '';
+      if (k) for (const h of grupo.Children || []) { const v = valor(h.Value); if (v != null) s[k].push({ n: String(h.Text || ''), v, gb: /GB/.test(h.Value) }); }
+    }
+    const busca = (l, re) => l.find((x) => re.test(x.n));
+    const d3d = s.Load.filter((x) => /^D3D/i.test(x.n)).map((x) => x.v);
+    const core = busca(s.Load, /^GPU Core$/i);
+    const uso = core ? core.v : d3d.length ? Math.max(...d3d) : null;
+    const t = busca(s.Temperatures, /^GPU Core$/i) || busca(s.Temperatures, /hot ?spot|SoC/i) || s.Temperatures[0];
+    const bytes = (re) => { const x = busca(s.Data, re); return x ? x.v * (x.gb ? 1073741824 : 1048576) : null; };
+    return { marca: tipo, nombre: String(g.Text || 'GPU'), uso: redondea(uso), temp: t && t.v > 0 && t.v < 130 ? redondea(t.v) : null,
+      vramUsada: bytes(/^GPU Memory Used$/i), vramTotal: bytes(/^GPU Memory Total$/i) };
+  }
+  (function ir(n) {
+    if (!n || typeof n !== 'object') return;
+    const tipo = marca(n);
+    if (tipo && (n.Children || []).some((c) => /temperat|load|carga/i.test(c.Text))) return void out.push(leerGpu(n, tipo));
+    for (const h of n.Children || []) ir(h);
+  })(arbol);
+  return out;
+}
+
 // Línea JSON del bucle de PowerShell: { d: [{n, uso, lee, esc}], t: [grados] }
 function parseDiscosPS(linea) {
   let o; try { o = JSON.parse(linea); } catch { return null; }
@@ -80,7 +114,7 @@ function crear() {
   const est = {
     cpuUso: null, nombreCpu: (os.cpus()[0] || {}).model || '', nucleos: os.cpus().length,
     gpu: null, gpuError: '',
-    fisicos: [], zonas: [], lhm: null, lhmPausaHasta: 0,
+    fisicos: [], zonas: [], lhm: null, lhmGpus: [], lhmPausaHasta: 0,
     discos: [], discosAt: 0,
   };
 
@@ -159,9 +193,11 @@ function crear() {
       const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 1500);
       const r = await fetch(LHM_URL, { signal: ctl.signal }); clearTimeout(t);
       if (!r.ok) throw new Error('http ' + r.status);
-      est.lhm = parseLHM(await r.json());
-      if (!est.lhm) est.lhmPausaHasta = Date.now() + 30000;
-    } catch { est.lhm = null; est.lhmPausaHasta = Date.now() + 30000; } // no está abierto: reintenta cada 30 s, sin molestar
+      const arbol = await r.json();
+      est.lhm = parseLHM(arbol);
+      est.lhmGpus = parseGPUs(arbol);
+      if (!est.lhm && !est.lhmGpus.length) est.lhmPausaHasta = Date.now() + 30000;
+    } catch { est.lhm = null; est.lhmGpus = []; est.lhmPausaHasta = Date.now() + 30000; } // no está abierto: reintenta cada 30 s, sin molestar
   }
 
   function matar(p) { try { p && p.kill(); } catch {} }
@@ -198,7 +234,18 @@ function crear() {
         (est.discos.length === 1 && est.fisicos.length === 1 ? est.fisicos[0] : null);
       return { letra: d.letra, total: d.total, usado: d.total - d.libre, actividad: f ? f.uso : null, lee: f ? f.lee : null, esc: f ? f.esc : null };
     });
+    // Segunda gráfica (AMD/Intel, o NVIDIA si nvidia-smi no responde)
+    const otras = est.lhmGpus.filter((g) => !(est.gpu && g.marca === 'nvidia')).map((g) => {
+      const x = { ...g, notaTemp: '' };
+      // La gráfica integrada de AMD comparte chip con el procesador y muchas veces no trae sensor propio
+      if (x.temp == null && x.marca === 'amd' && /Radeon(\(TM\))? Graphics|Vega|\b[6-8]\d0M\b/i.test(x.nombre) && /AMD|Ryzen/i.test(est.nombreCpu) && temp != null) {
+        x.temp = redondea(temp); x.notaTemp = 'Temperatura del chip (compartido con la CPU)';
+      }
+      return x;
+    });
+    if (!est.lhmGpus.length) notas.push('La gráfica AMD se lee con el mismo sensor de temperatura: actívalo en Ajustes.');
     return {
+      otrasGpu: otras,
       t: Date.now(),
       cpu: { nombre: est.nombreCpu, nucleos: est.nucleos, uso: est.cpuUso, temp: redondea(temp, 0), fuenteTemp: fuente },
       ram: { total, usado: total - libre, uso: redondea(100 * (total - libre) / total, 0) },
@@ -213,4 +260,4 @@ function crear() {
   };
 }
 
-module.exports = { crear, _t: { parseNvidia, parseLHM, parseDiscosPS } };
+module.exports = { crear, _t: { parseNvidia, parseLHM, parseGPUs, parseDiscosPS } };

@@ -21,6 +21,7 @@
     "@capacitor/android": "^8.6.3",
     "@capacitor/cli": "^8.6.3",
     "@capacitor/core": "^8.6.3",
+    "@capacitor/local-notifications": "^8.0.0",
     "electron": "^33.2.0",
     "electron-builder": "^25.1.8"
   },
@@ -38,6 +39,7 @@
       "remote.js",
       "metricas.js",
       "sensor.js",
+      "avisos.js",
       "app/**/*"
     ],
     "extraResources": [

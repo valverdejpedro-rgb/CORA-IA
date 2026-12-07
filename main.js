@@ -1,4 +1,4 @@
-const { app, BrowserWindow, Menu, shell, session, ipcMain } = require('electron');
+const { app, BrowserWindow, Menu, shell, session, ipcMain, dialog } = require('electron');
 const { autoUpdater } = require('electron-updater');
 const http = require('http');
 const fs = require('fs');
@@ -11,6 +11,7 @@ const { crearRemoto } = require('./remote');
 const Metricas = require('./metricas');
 const Dock = require('./dock');
 const Sensor = require('./sensor');
+const Avisos = require('./avisos');
 const monitor = Metricas.crear(); // solo trabaja mientras alguien mira el panel
 
 // Servimos app/ en localhost con puerto fijo (solo este equipo): así localStorage
@@ -76,8 +77,16 @@ function pedirVoz(m) {
     try { win.webContents.send('remote:voz', { id, ...m }); } catch { clearTimeout(t); pendientes.delete(id); resolve({ error: 'No pude pasar el audio a CORA-IA.' }); }
   });
 }
-const dock = Dock.crear({ dir: app.getPath('userData'), sistema: Sistema, shell }); // Stream Dock (pestaña «Dock» del monitor)
+const dock = Dock.crear({ dir: app.getPath('userData'), sistema: Sistema, shell, // Stream Dock (pestaña «Dock» del monitor)
+  elegirArchivo: async () => {
+    const r = await dialog.showOpenDialog({ title: 'Elegir juego o programa para el Dock', properties: ['openFile', 'dontAddToRecent', 'noResolveAliases'], filters: [{ name: 'Juegos y programas', extensions: ['exe', 'lnk', 'url'] }] });
+    return r.canceled ? '' : r.filePaths[0] || '';
+  },
+});
+const avisos = Avisos.crear({ dir: app.getPath('userData') });
+app.on('before-quit', () => avisos.detener());
 const remoto = crearRemoto({
+  avisos,
   dir: app.getPath('userData'),
   esPrivada: (ip) => _t.privada(ip),
   alVoz: pedirVoz,
@@ -187,6 +196,6 @@ const lock = app.requestSingleInstanceLock();
 if (!lock) app.quit();
 else {
   app.on('second-instance', () => { if (win) { if (win.isMinimized()) win.restore(); win.focus(); } });
-  app.whenReady().then(() => { createWindow(); setupUpdater(); remoto.iniciar(); setTimeout(activarSensorSiHaceFalta, 6000); });
+  app.whenReady().then(() => { createWindow(); setupUpdater(); remoto.iniciar(); avisos.arrancar(); setTimeout(activarSensorSiHaceFalta, 6000); });
   app.on('window-all-closed', () => app.quit());
 }

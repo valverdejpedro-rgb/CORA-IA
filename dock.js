@@ -9,7 +9,35 @@
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
-const { spawn } = require('child_process');
+const { spawn, execFile } = require('child_process');
+
+// Escribe una operación en la Calculadora de Windows. Solo envía teclas si la Calculadora quedó al frente.
+const PS_CALC = String.raw`$ErrorActionPreference='Stop'
+Add-Type -Namespace W -Name U -MemberDefinition '[DllImport("user32.dll")] public static extern System.IntPtr GetForegroundWindow(); [DllImport("user32.dll", CharSet=CharSet.Unicode)] public static extern int GetWindowText(System.IntPtr h, System.Text.StringBuilder s, int n); [DllImport("user32.dll")] public static extern void keybd_event(byte k, byte s, uint f, System.UIntPtr e);'
+$w=New-Object -ComObject WScript.Shell
+function AlFrente { $s=New-Object System.Text.StringBuilder 256; [void][W.U]::GetWindowText([W.U]::GetForegroundWindow(),$s,256); $s.ToString() -match '^(Calculadora|Calculator)$' }
+$abierta=$false
+for($i=0;$i -lt 12;$i++){
+  [W.U]::keybd_event(18,0,0,[UIntPtr]::Zero); [W.U]::keybd_event(18,0,2,[UIntPtr]::Zero)
+  if(-not $w.AppActivate('Calculadora')){ if(-not $w.AppActivate('Calculator')){ if(-not $abierta){ Start-Process calc.exe; $abierta=$true } } }
+  Start-Sleep -Milliseconds 350
+  if(AlFrente){ break }
+}
+if(-not (AlFrente)){ exit 2 }
+$w.SendKeys('{ESC}')
+foreach($c in $env:CORA_TECLAS.ToCharArray()){
+  if(-not (AlFrente)){ exit 2 }
+  $k=[string]$c; if($k -eq '+'){ $k='{+}' }
+  $w.SendKeys($k); Start-Sleep -Milliseconds 25
+}
+$w.SendKeys('=')`;
+function escribirCalc(teclas) {
+  const exe = path.join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe');
+  const cod = Buffer.from(PS_CALC, 'utf16le').toString('base64');
+  return new Promise((resolve) => execFile(exe, ['-NoProfile', '-NonInteractive', '-EncodedCommand', cod],
+    { windowsHide: true, timeout: 20000, env: { ...process.env, CORA_TECLAS: teclas } }, (e) => resolve(!e)));
+}
+const RX_JUEGO = /^URL=(steam|com\.epicgames\.launcher|uplay|origin2?|battlenet|goggalaxy|riotclient):/im;
 
 const LOCAL = process.env.LOCALAPPDATA || '';
 const PF = process.env['ProgramFiles'] || 'C:\\Program Files';
@@ -52,7 +80,7 @@ function urlSegura(u) {
 }
 
 // sistema: el módulo ./sistema (usa su motor de audio y ventanas). shell: el de Electron.
-function crear({ dir, sistema, shell, existe = fs.existsSync, lanzarExe }) {
+function crear({ dir, sistema, shell, existe = fs.existsSync, lanzarExe, elegirArchivo, calculadora = escribirCalc }) {
   const { llamar, leerBus } = sistema._dock;
   const { numerar, validarAccion, guidDe } = sistema._t;
   const archivo = path.join(dir, 'cora-dock.json');
@@ -61,19 +89,20 @@ function crear({ dir, sistema, shell, existe = fs.existsSync, lanzarExe }) {
   let cfg = { fijadas: BASICOS.map((b) => ({ ...b })) };
   try {
     const j = JSON.parse(fs.readFileSync(archivo, 'utf8'));
-    if (j && Array.isArray(j.fijadas)) cfg.fijadas = j.fijadas.filter((x) => x && typeof x.id === 'string' && typeof x.nombre === 'string' && typeof x.destino === 'string' && (x.tipo === 'exe' || x.tipo === 'lnk')).slice(0, MAX_FIJADAS);
+    if (j && Array.isArray(j.fijadas)) cfg.fijadas = j.fijadas.filter((x) => x && typeof x.id === 'string' && typeof x.nombre === 'string' && typeof x.destino === 'string' && ['exe', 'lnk', 'archivo'].includes(x.tipo)).slice(0, MAX_FIJADAS);
   } catch {}
   const guardar = () => { try { fs.mkdirSync(dir, { recursive: true }); fs.writeFileSync(archivo, JSON.stringify(cfg)); } catch {} };
 
   // ---------- Programas instalados (menú Inicio) ----------
   let cat = null; // { t, items }
+  function esJuego(p) { try { return RX_JUEGO.test(fs.readFileSync(p, 'utf8')); } catch { return false; } }
   function recorrer(base, prof, salida) {
     let ents; try { ents = fs.readdirSync(base, { withFileTypes: true }); } catch { return; }
     for (const e of ents) {
       const p = path.join(base, e.name);
       if (e.isDirectory()) { if (prof < 3) recorrer(p, prof + 1, salida); }
-      else if (/\.lnk$/i.test(e.name)) {
-        const nombre = e.name.replace(/\.lnk$/i, '');
+      else if (/\.lnk$/i.test(e.name) || (/\.url$/i.test(e.name) && esJuego(p))) {
+        const nombre = e.name.replace(/\.(lnk|url)$/i, '');
         if (!RX_EXCLUIR.test(nombre)) salida.push({ id: 'a-' + id10(p), nombre, tipo: 'lnk', destino: p });
       }
     }
@@ -83,6 +112,9 @@ function crear({ dir, sistema, shell, existe = fs.existsSync, lanzarExe }) {
     const bases = [];
     if (process.env.ProgramData) bases.push(path.join(process.env.ProgramData, 'Microsoft', 'Windows', 'Start Menu', 'Programs'));
     if (process.env.APPDATA) bases.push(path.join(process.env.APPDATA, 'Microsoft', 'Windows', 'Start Menu', 'Programs'));
+    // Los juegos (Steam, Epic…) suelen dejar su acceso en el Escritorio
+    if (process.env.USERPROFILE) bases.push(path.join(process.env.USERPROFILE, 'Desktop'), path.join(process.env.USERPROFILE, 'OneDrive', 'Desktop'), path.join(process.env.USERPROFILE, 'OneDrive', 'Escritorio'));
+    if (process.env.PUBLIC) bases.push(path.join(process.env.PUBLIC, 'Desktop'));
     const crudo = []; for (const b of bases) recorrer(b, 0, crudo);
     const visto = new Set(BASICOS.map((x) => x.nombre.toLowerCase())), items = [];
     for (const x of crudo.sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'))) {
@@ -220,6 +252,14 @@ function crear({ dir, sistema, shell, existe = fs.existsSync, lanzarExe }) {
         invalidar();
         return r && r.ok ? { ok: true, id: r.id, volumen: r.volumen, silenciado: r.silenciado } : err((r && r.error) || 'Windows no aceptó el cambio.');
       }
+      case 'usar': { // elegir la salida o el micrófono que usa Windows
+        const donde = b.donde === 'entrada' ? 'entrada' : 'salida';
+        const id = String(b.id || '');
+        if (!RX_DISP.test(id)) return err('Dispositivo no válido.');
+        const r = await llamar({ CORA_OP: 'dispositivo', CORA_FLUJO: donde, CORA_ID: id, CORA_ACCION: 'usar', CORA_VALOR: '0' });
+        invalidar();
+        return r && r.ok ? { ok: true, nombre: r.nombre } : err((r && r.error) || 'Windows no aceptó el cambio.');
+      }
       case 'app-volumen': { // una aplicación con sonido
         const n = String(b.app || '').trim();
         if (!RX_NOMBRE.test(n)) return err('Nombre de aplicación no válido.');
@@ -252,6 +292,21 @@ function crear({ dir, sistema, shell, existe = fs.existsSync, lanzarExe }) {
         invalidar();
         if (!r || !r.ok) return err(/No encontre/i.test((r && r.error) || '') ? 'Esa aplicación ya no tiene ventanas abiertas.' : (r && r.error) || 'No pude cerrarla.');
         return { ok: true, app: r.app, cerradas: r.cerradas, quedan: +r.quedan || 0 };
+      }
+      case 'calc': {
+        const t = String(b.teclas || '');
+        if (!/^[0-9.+\-*/]{1,40}$/.test(t)) return err('Operación no válida.');
+        return (await calculadora(t)) ? { ok: true } : err('No pude poner la Calculadora al frente en la laptop.');
+      }
+      case 'examinar': { // el archivo se elige en la laptop: desde el celular nunca llega una ruta
+        if (!elegirArchivo) return err('No disponible.');
+        if (cfg.fijadas.length >= MAX_FIJADAS) return err('Ya hay ' + MAX_FIJADAS + ' accesos. Quita alguno primero.');
+        const p = await elegirArchivo();
+        if (!p) return err('No elegiste ningún archivo.');
+        if (!/\.(exe|lnk|url)$/i.test(p)) return err('Elige un .exe o un acceso directo.');
+        const item = { id: 'f-' + id10(p), nombre: path.basename(p).replace(/\.(exe|lnk|url)$/i, ''), tipo: 'archivo', destino: p };
+        if (!cfg.fijadas.some((x) => x.id === item.id)) { cfg.fijadas.push(item); guardar(); invalidar(); }
+        return { ok: true, nombre: item.nombre };
       }
       case 'fijar': {
         const id = String(b.id || '');
