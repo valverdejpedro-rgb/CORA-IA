@@ -20,6 +20,23 @@ jobs:
       - name: Usar como versión la de la etiqueta (v1.0.11 -> 1.0.11)
         shell: bash
         run: npm version "${GITHUB_REF_NAME#v}" --no-git-tag-version --allow-same-version
+      - name: Descargar el sensor de temperatura (LibreHardwareMonitor y driver PawnIO) para meterlo en el instalador
+        shell: bash
+        run: |
+          mkdir -p extra/sensor
+          curl -fL --retry 3 -o lhm.zip "https://github.com/LibreHardwareMonitor/LibreHardwareMonitor/releases/latest/download/LibreHardwareMonitor.zip"
+          curl -fL --retry 3 -o extra/sensor/PawnIO_setup.exe "https://github.com/namazso/PawnIO.Setup/releases/latest/download/PawnIO_setup.exe"
+          7z x -y lhm.zip -oextra/sensor > /dev/null
+          [ -f extra/sensor/LibreHardwareMonitor.exe ] || { echo "::error::El zip de LibreHardwareMonitor no trae LibreHardwareMonitor.exe"; exit 1; }
+          cp lhm-config/LibreHardwareMonitor.config extra/sensor/LibreHardwareMonitor.config
+          rm -f extra/sensor/*.pdb extra/sensor/*.xml
+          # La versión del sensor cambia solo si cambian los archivos descargados (así no se vuelve a pedir permiso en cada release)
+          echo "$(sha256sum lhm.zip | cut -c1-12)-$(sha256sum extra/sensor/PawnIO_setup.exe | cut -c1-12)-1" > extra/sensor/VERSION
+          cat > extra/sensor/AVISO.txt <<'AVISO'
+          Este programa incluye LibreHardwareMonitor (Mozilla Public License 2.0) https://github.com/LibreHardwareMonitor/LibreHardwareMonitor
+          y el driver PawnIO https://pawnio.eu/ (instalador de https://github.com/namazso/PawnIO.Setup). Código fuente en esos enlaces.
+          AVISO
+          ls -la extra/sensor
       - run: npm install
       - run: npm run release
         env:
