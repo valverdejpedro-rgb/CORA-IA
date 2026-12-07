@@ -1,0 +1,24 @@
+{
+  "name": "cora-monitor",
+  "productName": "CORA Monitor",
+  "version": "1.0.0",
+  "description": "CORA Monitor - ve temperaturas y uso del PC donde corre CORA-IA (para equipos con Windows 7, 8 y 8.1)",
+  "main": "main.js",
+  "author": "Pedro",
+  "license": "UNLICENSED",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win --publish never"
+  },
+  "devDependencies": {
+    "electron": "22.3.27",
+    "electron-builder": "^24.13.3"
+  },
+  "build": {
+    "appId": "com.pedro.coramonitor",
+    "productName": "CORA Monitor",
+    "files": ["main.js", "index.html"],
+    "win": { "target": "nsis", "artifactName": "CORA-Monitor-Setup-${version}.exe" },
+    "nsis": { "oneClick": true, "perMachine": false, "runAfterFinish": true, "deleteAppDataOnUninstall": false }
+  }
+}

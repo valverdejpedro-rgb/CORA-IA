@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CORA Monitor</title>
+<style>
+  :root{--ink:#050b14;--panel:#0b1626;--line:#17304a;--ice:#d9f4ff;--mute:#7a95ad;--cy:#4fd8ff;--err:#ff8a8a;color-scheme:dark}
+  *{box-sizing:border-box}
+  body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% 20%,#0c2036 0,var(--ink) 65%);color:var(--ice);font:500 17px/1.4 'Segoe UI',system-ui,sans-serif;display:grid;place-items:center;padding:20px}
+  main{width:100%;max-width:380px;display:flex;flex-direction:column;gap:12px}
+  h1{margin:0;font-size:22px;letter-spacing:.22em;color:var(--cy);font-weight:600;text-align:center}
+  p{margin:0;color:var(--mute);font-size:15px}
+  label{display:block;color:var(--mute);font-size:15px}
+  input{width:100%;background:var(--panel);color:var(--ice);border:1px solid var(--line);border-radius:10px;padding:12px 14px;font:inherit;margin-top:6px}
+  button{background:var(--panel);color:var(--ice);border:1px solid var(--cy);border-radius:10px;padding:11px 16px;font:600 16px 'Segoe UI',sans-serif;cursor:pointer}
+  button:disabled{opacity:.5}
+  #msg{min-height:22px;font-size:15px;color:var(--mute)} #msg.err{color:var(--err)}
+</style></head>
+<body><main>
+  <h1>CORA MONITOR</h1>
+  <p>En el PC donde está CORA-IA abre <b>Ajustes</b>: allí verás la dirección y un código de 6 números. Escríbelos aquí una sola vez. Los dos equipos deben estar en el mismo Wi-Fi.</p>
+  <label>Dirección del PC <input id="ip" placeholder="192.168.1.20" autocomplete="off"></label>
+  <label>Código <input id="cod" maxlength="6" placeholder="123456" autocomplete="off"></label>
+  <button id="ok" type="button">Conectar</button>
+  <div id="msg"></div>
+</main>
+<script>
+const $ = (s) => document.querySelector(s);
+const PORT = 38428;
+const get = (k) => { try { return localStorage.getItem(k) || ''; } catch { return ''; } };
+const set = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
+const ipOk = (x) => /^(\d{1,3}\.){3}\d{1,3}$/.test(x) && x.split('.').every((n) => +n <= 255);
+const q = new URLSearchParams(location.search);
+$('#ip').value = get('mon:ip'); $('#cod').value = get('mon:cod');
+
+async function probar(ip, cod) {
+  const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 4000);
+  try {
+    const r = await fetch('http://' + ip + ':' + PORT + '/estado', { headers: { 'x-cora-code': cod }, signal: ctl.signal });
+    return r.status;
+  } finally { clearTimeout(t); }
+}
+async function conectar() {
+  const ip = $('#ip').value.trim(), cod = $('#cod').value.trim(), m = $('#msg');
+  m.className = ''; m.textContent = '';
+  if (!ipOk(ip)) { m.className = 'err'; m.textContent = 'La dirección debe verse así: 192.168.1.20'; return; }
+  if (!/^\d{6}$/.test(cod)) { m.className = 'err'; m.textContent = 'El código tiene 6 números.'; return; }
+  $('#ok').disabled = true; m.textContent = 'Conectando…';
+  try {
+    const st = await probar(ip, cod);
+    if (st === 200) { set('mon:ip', ip); set('mon:cod', cod); location.href = 'http://' + ip + ':' + PORT + '/panel#' + cod; return; }
+    m.className = 'err';
+    m.textContent = st === 401 ? 'Código incorrecto. Míralo de nuevo en Ajustes del PC.' : st === 429 ? 'Demasiados intentos. Espera 5 minutos.' : 'Respondió algo raro (' + st + ').';
+  } catch {
+    m.className = 'err';
+    m.textContent = 'No encuentro el PC. Revisa que CORA-IA esté abierta, que estén en el mismo Wi-Fi y que «Micrófono del celular / otros dispositivos» esté Activado. Si Windows pregunta por el firewall en el PC, pulsa Permitir.';
+  } finally { $('#ok').disabled = false; }
+}
+$('#ok').onclick = conectar;
+document.addEventListener('keydown', (e) => { if (e.key === 'Enter') conectar(); });
+// Si ya se vinculó antes, entra directo (salvo que se haya pedido cambiar de PC)
+if (q.get('error')) { $('#msg').className = 'err'; $('#msg').textContent = 'No pude abrir el monitor. ¿CORA-IA sigue abierta en el otro PC? Puedes corregir la dirección o el código.'; }
+else if (!q.get('cambiar') && ipOk(get('mon:ip')) && /^\d{6}$/.test(get('mon:cod'))) location.href = 'http://' + get('mon:ip') + ':' + PORT + '/panel#' + get('mon:cod');
+</script></body></html>
