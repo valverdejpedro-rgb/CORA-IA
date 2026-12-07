@@ -370,7 +370,7 @@ namespace Cora
                 {
                     IPolicyConfig pc = (IPolicyConfig)new PolicyConfigCom();
                     for (int rol = 0; rol < 3; rol++) if (pc.SetDefaultEndpoint(devId, rol) != 0) return Error("Windows no dejo cambiar de dispositivo.");
-                    return "{\\"ok\\":true,\\"id\\":\\"" + Esc(devId) + "\\",\\"nombre\\":\\"" + Esc(nombre) + "\\"}";
+                    return "{\"ok\":true,\"id\":\"" + Esc(devId) + "\",\"nombre\":\"" + Esc(nombre) + "\"}";
                 }
                 IAudioEndpointVolume v = VolumenDe(dev);
                 if (v == null) return Error("Ese dispositivo no permite controlar el volumen.");

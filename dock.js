@@ -11,31 +11,35 @@ const path = require('path');
 const crypto = require('crypto');
 const { spawn, execFile } = require('child_process');
 
-// Escribe una operación en la Calculadora de Windows. Solo envía teclas si la Calculadora quedó al frente.
-const PS_CALC = String.raw`$ErrorActionPreference='Stop'
-Add-Type -Namespace W -Name U -MemberDefinition '[DllImport("user32.dll")] public static extern System.IntPtr GetForegroundWindow(); [DllImport("user32.dll", CharSet=CharSet.Unicode)] public static extern int GetWindowText(System.IntPtr h, System.Text.StringBuilder s, int n); [DllImport("user32.dll")] public static extern void keybd_event(byte k, byte s, uint f, System.UIntPtr e);'
-$w=New-Object -ComObject WScript.Shell
-function AlFrente { $s=New-Object System.Text.StringBuilder 256; [void][W.U]::GetWindowText([W.U]::GetForegroundWindow(),$s,256); $s.ToString() -match '^(Calculadora|Calculator)$' }
-$abierta=$false
-for($i=0;$i -lt 12;$i++){
-  [W.U]::keybd_event(18,0,0,[UIntPtr]::Zero); [W.U]::keybd_event(18,0,2,[UIntPtr]::Zero)
-  if(-not $w.AppActivate('Calculadora')){ if(-not $w.AppActivate('Calculator')){ if(-not $abierta){ Start-Process calc.exe; $abierta=$true } } }
-  Start-Sleep -Milliseconds 350
-  if(AlFrente){ break }
-}
-if(-not (AlFrente)){ exit 2 }
-$w.SendKeys('{ESC}')
-foreach($c in $env:CORA_TECLAS.ToCharArray()){
-  if(-not (AlFrente)){ exit 2 }
-  $k=[string]$c; if($k -eq '+'){ $k='{+}' }
-  $w.SendKeys($k); Start-Sleep -Milliseconds 25
-}
-$w.SendKeys('=')`;
-function escribirCalc(teclas) {
-  const exe = path.join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe');
-  const cod = Buffer.from(PS_CALC, 'utf16le').toString('base64');
-  return new Promise((resolve) => execFile(exe, ['-NoProfile', '-NonInteractive', '-EncodedCommand', cod],
-    { windowsHide: true, timeout: 20000, env: { ...process.env, CORA_TECLAS: teclas } }, (e) => resolve(!e)));
+// Teclado numérico: cada toque se escribe en la ventana que esté activa en la laptop (como un teclado físico).
+// Un solo PowerShell queda abierto para que las teclas respondan rápido y en orden.
+const TECLAS = { 0: 96, 1: 97, 2: 98, 3: 99, 4: 100, 5: 101, 6: 102, 7: 103, 8: 104, 9: 105, '*': 106, '+': 107, '-': 109, '.': 110, '/': 111, Enter: 13, Backspace: 8, Tab: 9, Escape: 27 };
+const PS_TECLAS = String.raw`$ErrorActionPreference='Stop'
+Add-Type -Namespace W -Name K -MemberDefinition '[DllImport("user32.dll")] public static extern void keybd_event(byte k, byte s, uint f, System.UIntPtr e);'
+[Console]::Out.WriteLine('listo')
+while($null -ne ($l=[Console]::In.ReadLine())){
+  $p=$l.Split(' '); $k=[byte]$p[0]; $x=[uint32]$p[1]
+  [W.K]::keybd_event($k,0,$x,[UIntPtr]::Zero); [W.K]::keybd_event($k,0,($x -bor 2),[UIntPtr]::Zero)
+  [Console]::Out.WriteLine('ok')
+}`;
+let procT = null, esperando = [], finT = null;
+function pulsarTecla(vk, extendida) {
+  return new Promise((resolve) => {
+    if (!procT) {
+      const exe = path.join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe');
+      const p = spawn(exe, ['-NoProfile', '-NonInteractive', '-EncodedCommand', Buffer.from(PS_TECLAS, 'utf16le').toString('base64')], { windowsHide: true, stdio: ['pipe', 'pipe', 'ignore'] });
+      procT = p;
+      const caer = () => { if (procT !== p) return; procT = null; esperando.splice(0).forEach((f) => f(false)); };
+      p.on('error', caer); p.on('exit', caer); p.stdin.on('error', caer);
+      p.stdout.on('data', (d) => { for (const l of String(d).split('\n')) if (l.trim() === 'ok') { const f = esperando.shift(); if (f) f(true); } });
+    }
+    const t = setTimeout(() => { try { procT && procT.kill(); } catch {} }, 15000);
+    esperando.push((ok) => { clearTimeout(t); resolve(ok); });
+    procT.stdin.write(vk + ' ' + (extendida ? 1 : 0) + '\n');
+    clearTimeout(finT); // sin uso durante 5 min: se cierra
+    finT = setTimeout(() => { try { procT && procT.stdin.end(); } catch {} }, 5 * 60 * 1000);
+    if (finT.unref) finT.unref();
+  });
 }
 const RX_JUEGO = /^URL=(steam|com\.epicgames\.launcher|uplay|origin2?|battlenet|goggalaxy|riotclient):/im;
 
@@ -80,7 +84,7 @@ function urlSegura(u) {
 }
 
 // sistema: el módulo ./sistema (usa su motor de audio y ventanas). shell: el de Electron.
-function crear({ dir, sistema, shell, existe = fs.existsSync, lanzarExe, elegirArchivo, calculadora = escribirCalc }) {
+function crear({ dir, sistema, shell, existe = fs.existsSync, lanzarExe, elegirArchivo, teclado = pulsarTecla }) {
   const { llamar, leerBus } = sistema._dock;
   const { numerar, validarAccion, guidDe } = sistema._t;
   const archivo = path.join(dir, 'cora-dock.json');
@@ -164,19 +168,20 @@ function crear({ dir, sistema, shell, existe = fs.existsSync, lanzarExe, elegirA
   let ult = null, enCurso = null;
   const invalidar = () => { ult = null; vent = null; };
   async function construirEstado() {
-    const r = await llamar({ CORA_OP: 'estado' });
-    if (!r || !r.ok) return err('No pude leer el sonido: ' + ((r && r.error) || 'error desconocido'));
+    let r = await llamar({ CORA_OP: 'estado' });
+    let fallo = '';
+    if (!r || !r.ok) { fallo = 'No pude leer el sonido: ' + ((r && r.error) || 'error desconocido'); r = {}; }
     const b = busPara([...(r.salida || []), ...(r.entrada || [])]);
     const proy = (d) => ({ id: d.id, etiqueta: d.etiqueta, tecnico: d.tecnico, tipo: d.tipo, activo: d.activo, volumen: d.volumen, silenciado: d.silenciado });
     const salida = numerar(r.salida || [], 'salida', b).map(proy);
     const entrada = numerar(r.entrada || [], 'entrada', b).map(proy);
-    const ventanas = await ventanasAbiertas();
+    const ventanas = await ventanasAbiertas().catch(() => []);
     const conVentana = new Set(ventanas.filter((w) => w.cerrable).map((w) => w.app.toLowerCase()));
     const apps = (r.apps || []).map((a) => ({ app: a.app, volumen: a.volumen, silenciado: a.silenciado, sonando: a.sonando, cerrable: conVentana.has(String(a.app).toLowerCase()) }));
     const lista = ventanas.map((w) => w.app.toLowerCase());
     const navegadores = Object.entries(NAVS).map(([id, n]) => ({ id, nombre: n.nombre, instalado: n.exes.some((p) => p && existe(p)), abierto: lista.includes(n.proc) }));
     return {
-      ok: true, t: Date.now(), salida, entrada, apps, ventanas, navegadores,
+      ok: true, fallo, t: Date.now(), salida, entrada, apps, ventanas, navegadores,
       sitios: SITIOS.map((s) => ({ id: s.id, nombre: s.nombre })),
       fijadas: cfg.fijadas.map((x) => ({ id: x.id, nombre: x.nombre })),
     };
@@ -293,10 +298,11 @@ function crear({ dir, sistema, shell, existe = fs.existsSync, lanzarExe, elegirA
         if (!r || !r.ok) return err(/No encontre/i.test((r && r.error) || '') ? 'Esa aplicación ya no tiene ventanas abiertas.' : (r && r.error) || 'No pude cerrarla.');
         return { ok: true, app: r.app, cerradas: r.cerradas, quedan: +r.quedan || 0 };
       }
-      case 'calc': {
-        const t = String(b.teclas || '');
-        if (!/^[0-9.+\-*/]{1,40}$/.test(t)) return err('Operación no válida.');
-        return (await calculadora(t)) ? { ok: true } : err('No pude poner la Calculadora al frente en la laptop.');
+      case 'tecla': {
+        const k = String(b.tecla);
+        if (!Object.prototype.hasOwnProperty.call(TECLAS, k)) return err('Tecla no permitida.');
+        // «extendida» = Enter y ÷ del bloque numérico
+        return (await teclado(TECLAS[k], k === 'Enter' || k === '/')) ? { ok: true } : err('La laptop no pudo escribir la tecla.');
       }
       case 'examinar': { // el archivo se elige en la laptop: desde el celular nunca llega una ruta
         if (!elegirArchivo) return err('No disponible.');
