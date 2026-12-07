@@ -9,6 +9,7 @@ const { sintetizar } = require('./tts');
 const Sistema = require('./sistema');
 const { crearRemoto } = require('./remote');
 const Metricas = require('./metricas');
+const Dock = require('./dock');
 const Sensor = require('./sensor');
 const monitor = Metricas.crear(); // solo trabaja mientras alguien mira el panel
 
@@ -75,12 +76,14 @@ function pedirVoz(m) {
     try { win.webContents.send('remote:voz', { id, ...m }); } catch { clearTimeout(t); pendientes.delete(id); resolve({ error: 'No pude pasar el audio a CORA-IA.' }); }
   });
 }
+const dock = Dock.crear({ dir: app.getPath('userData'), sistema: Sistema, shell }); // Stream Dock (pestaña «Dock» del monitor)
 const remoto = crearRemoto({
   dir: app.getPath('userData'),
   esPrivada: (ip) => _t.privada(ip),
   alVoz: pedirVoz,
   alCallar: () => { try { win && win.webContents.send('remote:callar'); } catch {} },
   metricas: () => monitor.leer(),
+  dock,
 });
 ipcMain.on('remote:resultado', (e, id, r) => {
   if (!trusted(e)) return;

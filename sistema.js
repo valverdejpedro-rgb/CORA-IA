@@ -879,4 +879,4 @@ async function ventana({ app: nombre, accion } = {}) {
   return `Hecho. ${r.app}${cant}: ahora ${r.estado}. (Es lo que Windows reporta tras el cambio.)`;
 }
 
-module.exports = { estado, volumen, app, ventana, _t: { etiqueta, clasificar, tipoDe, guidDe, numerar, parsePlanes, formatearEstado, validarAccion, setRunner: (fn) => { runner = fn; }, reset: () => { ultimo = { salida: [], entrada: [] }; } } };
+module.exports = { estado, volumen, app, ventana, _dock: { llamar, leerBus }, _t: { etiqueta, clasificar, tipoDe, guidDe, numerar, parsePlanes, formatearEstado, validarAccion, setRunner: (fn) => { runner = fn; }, reset: () => { ultimo = { salida: [], entrada: [] }; } } };

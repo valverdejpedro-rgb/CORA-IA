@@ -32,6 +32,16 @@ Muestra uso y temperatura de CPU y GPU, VRAM, RAM y discos (espacio, actividad y
 - En el **celular**: botón **Monitor** dentro de CORA Mic (usa el PC ya vinculado). En una **laptop con Windows 7/8/8.1**: instala `CORA-Monitor-Setup-X.exe` de la release (Electron 22), escribe la dirección y el código una sola vez. La pantalla la sirve CORA-IA, así que se mantiene al día sola.
 - Colores de temperatura: verde hasta 74 °C, ámbar 75-87 °C, rojo desde 88 °C.
 
+## Stream Dock (controlar el PC desde otra laptop o el celular)
+Es la pestaña **Dock** de la misma pantalla del Monitor (en el PC: **Ajustes → Abrir monitor**; en la otra laptop: CORA Monitor; en el celular: botón **Dock** de CORA Mic). Usa la misma dirección y el mismo código de 6 números.
+- **Volumen**: todas las salidas de sonido y todas las aplicaciones que estén usando sonido, cada una con su deslizador y su botón de silencio.
+- **Micrófonos**: deslizador, silenciar/activar cada uno y «Silenciar todos».
+- **Accesos**: botones para abrir programas. Solo se pueden fijar programas que CORA-IA encuentra en el menú Inicio del PC (más Calculadora, Bloc de notas y Explorador). Botón **Editar** para quitar, **＋** para agregar.
+- **Navegadores**: abrir/cerrar Chrome, Edge o Brave, abrir una dirección web en el que elijas y sitios rápidos (YouTube, Google, Gmail, WhatsApp Web).
+- **Ventanas abiertas**: cerrar una aplicación (cierre normal, como con la X; si pide guardar algo, espera). Pide un segundo toque para confirmar. CORA-IA y las partes de Windows no se pueden cerrar desde aquí.
+- Los accesos fijados se guardan en el PC (`cora-dock.json`). El celular solo manda un identificador: nunca una ruta ni un comando.
+- Una aplicación solo aparece en el volumen cuando ya usó sonido, y se controla en la salida de sonido que esté en uso.
+
 ## Android (APK)
 Cada release genera `CORA-Mic-X.Y.Z.apk` en la página de la release. Se instala permitiendo «instalar apps de origen desconocido». Pide permiso de micrófono la primera vez.
 La APK se firma con una llave que vive en los **secretos de GitHub** (`ANDROID_KEYSTORE_BASE64` y `ANDROID_KEYSTORE_PASSWORD`), nunca dentro del proyecto.
@@ -46,4 +56,5 @@ La app instalada del PC se actualiza sola al abrirse.
 - `metricas.js`: lectura de CPU, RAM, discos, GPU y temperaturas. `app/panel.html`: pantalla del monitor.
 - `browser.js`: control del navegador (Playwright). `netproxy.js`: llamadas a Groq/Gemini/OpenRouter, búsqueda web y lectura de páginas.
 - `app/index.html`: interfaz y cerebro del PC.
-- `mobile/index.html`: app del celular (solo micrófono). `android/`: proyecto Android.
+- `dock.js`: Stream Dock (volumen, micrófonos, abrir y cerrar aplicaciones). Se muestra en la pestaña Dock de `app/panel.html`.
+- `mobile/index.html`: app del celular (micrófono, monitor y dock). `android/`: proyecto Android.

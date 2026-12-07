@@ -10,7 +10,7 @@ const crypto = require('crypto');
 const PORT = 38428;
 const MAX_BODY = 6 * 1024 * 1024; // ~6 MB (unos 60 s de voz)
 
-function crearRemoto({ dir, esPrivada, alVoz, alCallar, metricas }) {
+function crearRemoto({ dir, esPrivada, alVoz, alCallar, metricas, dock }) {
   const file = path.join(dir, 'cora-celular.json');
   const cfg = { activo: true, codigo: '' };
   try { Object.assign(cfg, JSON.parse(fs.readFileSync(file, 'utf8'))); } catch {}
@@ -76,6 +76,20 @@ function crearRemoto({ dir, esPrivada, alVoz, alCallar, metricas }) {
     if (req.method === 'GET' && ruta === '/metricas') {
       if (typeof metricas !== 'function') return responder(res, 404, { error: 'No existe.' });
       return responder(res, 200, metricas());
+    }
+    // Stream Dock: volumen, micrófonos, abrir y cerrar aplicaciones (lista cerrada, ver dock.js)
+    if (ruta.startsWith('/dock/')) {
+      if (!dock) return responder(res, 404, { error: 'No existe.' });
+      visto = Date.now();
+      const nombre = ruta.slice(6);
+      if (req.method === 'GET' && nombre === 'estado') return responder(res, 200, await dock.estado());
+      if (req.method === 'GET' && nombre === 'catalogo') return responder(res, 200, await dock.catalogo());
+      if (req.method === 'POST') {
+        let m = {};
+        try { const t = await leerCuerpo(req); m = t ? JSON.parse(t) : {}; } catch { return responder(res, 400, { error: 'Mensaje no válido.' }); }
+        return responder(res, 200, await dock.accion(nombre, m && typeof m === 'object' && !Array.isArray(m) ? m : {}));
+      }
+      return responder(res, 404, { error: 'No existe.' });
     }
     if (req.method === 'POST' && ruta === '/callar') { try { alCallar(); } catch {} return responder(res, 200, { ok: true }); }
     if (req.method === 'POST' && ruta === '/voz') {

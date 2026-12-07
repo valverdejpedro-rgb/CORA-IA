@@ -34,6 +34,7 @@
       "netproxy.js",
       "tts.js",
       "sistema.js",
+      "dock.js",
       "remote.js",
       "metricas.js",
       "sensor.js",
