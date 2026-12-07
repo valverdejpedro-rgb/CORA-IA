@@ -33,6 +33,56 @@
   #login{max-width:340px;margin:18vh auto 0;text-align:center}
   #login input{width:100%;font:inherit;font-size:24px;letter-spacing:.3em;text-align:center;background:var(--panel);color:var(--ice);border:1px solid var(--line);border-radius:12px;padding:12px;margin:12px 0}
   #login button{font:inherit;background:var(--panel);color:var(--ice);border:1px solid var(--cy);border-radius:10px;padding:10px 22px;cursor:pointer}
+
+  /* ---- Pestañas ---- */
+  header{flex-wrap:wrap}
+  #tabs{display:flex;gap:6px}
+  #tabs button{font:600 14px 'Segoe UI',system-ui,sans-serif;letter-spacing:.08em;background:var(--panel);color:var(--mute);border:1px solid var(--line);border-radius:10px;padding:7px 16px;cursor:pointer}
+  #tabs button.on{color:var(--ice);border-color:var(--cy);box-shadow:0 0 10px rgba(79,216,255,.25)}
+  /* ---- Dock ---- */
+  .card.ancha{grid-column:1/-1}
+  .hd{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:4px}
+  .hd h2{margin:0}
+  .btn{font:600 14px 'Segoe UI',system-ui,sans-serif;background:#10233a;color:var(--ice);border:1px solid var(--line);border-radius:10px;padding:8px 14px;min-height:40px;cursor:pointer;white-space:nowrap}
+  .btn:active{border-color:var(--cy)}
+  .btn.chico{min-height:34px;padding:5px 11px;font-size:13px}
+  .btn.peligro{border-color:#5a2a2a;color:#ffb3b3}
+  .btn.peligro.seguro{background:#5a1f1f;border-color:var(--hot);color:#fff}
+  .btn.on{background:#5a1f1f;border-color:var(--hot);color:#ffd0d0}
+  .vrow{padding:10px 0;border-top:1px solid var(--line)}
+  .vrow:first-child{border-top:0}
+  .vtop{display:flex;justify-content:space-between;align-items:center;gap:8px}
+  .vname{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .vctl{display:flex;align-items:center;gap:10px;margin-top:6px}
+  .vctl input[type=range]{flex:1;min-width:0;height:34px;accent-color:var(--cy)}
+  .pct{min-width:46px;text-align:right;color:var(--mute);font-variant-numeric:tabular-nums}
+  .vrow.mudo .vname,.vrow.mudo .pct{color:var(--hot)}
+  .mic .vctl .btn{min-width:118px}
+  .badge{font-size:11px;letter-spacing:.08em;color:var(--ok);border:1px solid var(--ok);border-radius:6px;padding:1px 6px;margin-left:6px;vertical-align:middle}
+  .vacio{color:var(--mute);font-size:13px;padding:6px 0}
+  .tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:10px;margin-top:8px}
+  .tile{position:relative;min-height:84px;display:flex;align-items:center;justify-content:center;text-align:center;background:#10233a;border:1px solid var(--line);border-radius:12px;padding:10px 8px;font:600 14px/1.25 'Segoe UI',system-ui,sans-serif;color:var(--ice);cursor:pointer;overflow-wrap:anywhere}
+  .tile:active{border-color:var(--cy);background:#14304c}
+  .tile .x{position:absolute;top:3px;right:3px;width:28px;height:28px;border-radius:8px;border:1px solid #5a2a2a;background:#2a1418;color:#ffb3b3;font-size:16px;line-height:1;display:none;align-items:center;justify-content:center}
+  .editando .tile .x{display:flex}
+  .tile.mas{color:var(--cy);border-style:dashed;font-size:26px}
+  .nav{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 0;border-top:1px solid var(--line)}
+  .nav:first-of-type{border-top:0}
+  .nav b{min-width:70px}
+  .nav .st{color:var(--mute);font-size:12px;flex:1}
+  .nav .st.ab{color:var(--ok)}
+  .urlf{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+  .urlf input,.urlf select{font:inherit;font-size:15px;background:#0a1422;color:var(--ice);border:1px solid var(--line);border-radius:10px;padding:8px 10px;min-height:40px;min-width:0}
+  .urlf input{flex:1 1 180px}
+  #toast{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);max-width:92vw;background:#10304a;border:1px solid var(--cy);border-radius:12px;padding:10px 16px;font-size:14px;z-index:30;box-shadow:0 6px 24px rgba(0,0,0,.5)}
+  #toast.err{border-color:var(--hot);background:#3a1a1a}
+  #modal{position:fixed;inset:0;z-index:20;background:rgba(5,11,20,.94);display:flex;flex-direction:column;padding:max(14px,env(safe-area-inset-top)) 16px 16px}
+  #modal .in{max-width:620px;width:100%;margin:0 auto;display:flex;flex-direction:column;min-height:0;flex:1}
+  #modal input{font:inherit;font-size:16px;background:var(--panel);color:var(--ice);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:10px 0;width:100%}
+  #cat{overflow-y:auto;flex:1;min-height:0}
+  .crow{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 0;border-top:1px solid var(--line)}
+  .crow span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  @media (max-width:520px){#tabs button{padding:7px 12px}h1{font-size:16px}}
   [hidden]{display:none!important}
 </style>
 </head>
@@ -46,7 +96,8 @@
 </div>
 
 <div id="app" hidden>
-  <header><h1>CORA MONITOR</h1><div id="est">Conectando…</div></header>
+  <header><h1>CORA</h1><nav id="tabs"><button type="button" data-v="monitor" class="on">Monitor</button><button type="button" data-v="dock">Dock</button></nav><div id="est">Conectando…</div></header>
+  <div id="vMon">
   <main>
     <section class="card" id="cCpu"><h2>CPU</h2><div class="sub" id="cpuNom"></div>
       <div class="fila"><div><span class="big" id="cpuUso">–</span><small>%</small><span class="lbl">uso</span></div>
@@ -65,12 +116,40 @@
     <section class="card" id="cDiscos" style="grid-column:1/-1"><h2>Discos</h2><div id="discos"></div></section>
   </main>
   <div class="notas" id="notas"></div>
+  </div>
+
+  <!-- ================= STREAM DOCK ================= -->
+  <div id="vDock" hidden>
+    <main>
+      <section class="card"><div class="hd"><h2>Volumen · salidas</h2></div><div id="dSal"></div><div class="vacio" id="dSalV" hidden>Sin salidas de sonido activas.</div></section>
+      <section class="card"><div class="hd"><h2>Volumen · aplicaciones</h2></div><div id="dApp"></div><div class="vacio" id="dAppV" hidden>Ninguna aplicación está usando sonido ahora. Aparecen cuando suenan.</div></section>
+      <section class="card"><div class="hd"><h2>Micrófonos</h2><button type="button" class="btn chico" id="bMicTodos">Silenciar todos</button></div><div id="dMic"></div><div class="vacio" id="dMicV" hidden>Sin micrófonos activos.</div></section>
+      <section class="card ancha" id="cAcc"><div class="hd"><h2>Accesos</h2><button type="button" class="btn chico" id="bEditar">Editar</button></div><div class="tiles" id="dAcc"></div></section>
+      <section class="card ancha"><div class="hd"><h2>Navegadores</h2></div><div id="dNav"></div>
+        <div class="urlf"><input id="url" type="text" inputmode="url" autocomplete="off" autocapitalize="off" placeholder="Abrir una dirección web (ej. youtube.com)" aria-label="Dirección web"><select id="navSel" aria-label="Navegador"></select><button type="button" class="btn" id="bIr">Abrir</button></div>
+        <div class="tiles" id="dSit"></div></section>
+      <section class="card ancha"><div class="hd"><h2>Ventanas abiertas</h2></div><div id="dVen"></div><div class="vacio" id="dVenV" hidden>No veo ventanas abiertas.</div></section>
+    </main>
+  </div>
 </div>
+
+<div id="modal" hidden><div class="in">
+  <div class="hd"><h2 style="font-size:15px;color:var(--cy)">Agregar acceso</h2><button type="button" class="btn chico" id="mCerrar">Cerrar</button></div>
+  <input id="mBuscar" type="text" autocomplete="off" placeholder="Buscar programa…" aria-label="Buscar programa">
+  <div id="cat"></div>
+</div></div>
+<div id="toast" hidden></div>
 
 <script>
 const $ = (s) => document.querySelector(s);
 const HIST = { spCpu: [], spGpu: [], spVram: [], spRam: [] }, MAXH = 90; // ~3 minutos
-let codigo = ''; try { codigo = (location.hash || '').replace('#', '') || localStorage.getItem('cora:mon') || ''; } catch {}
+let codigo = '', vista = 'monitor';
+try {
+  const h = (location.hash || '').replace('#', '').split('/');   // «123456» o «123456/dock»
+  codigo = h[0] || localStorage.getItem('cora:mon') || '';
+  vista = h[1] === 'dock' || h[1] === 'monitor' ? h[1] : (localStorage.getItem('cora:vista') || 'monitor');
+} catch {}
+if (vista !== 'dock') vista = 'monitor';
 const gb = (b) => (b / 1073741824).toFixed(b >= 10 * 1073741824 ? 0 : 1) + ' GB';
 const vel = (b) => b >= 1048576 ? (b / 1048576).toFixed(1) + ' MB/s' : Math.round(b / 1024) + ' KB/s';
 const clsPct = (p) => (p >= 90 ? 'hot' : p >= 70 ? 'warn' : 'ok');
@@ -126,10 +205,24 @@ async function leer() {
     $('#est').textContent = 'En vivo · ' + new Date().toLocaleTimeString();
   } catch { $('#est').textContent = 'Sin conexión con el PC… reintentando'; }
 }
+function sondear() {
+  clearInterval(timer);
+  if (vista === 'dock') { leerDock(); timer = setInterval(() => { if (!document.hidden && !modalAbierto()) leerDock(); }, 3500); }
+  else { leer(); timer = setInterval(() => { if (!document.hidden) leer(); }, 2000); }  // en segundo plano no consulta
+}
+function ponerVista(v) {
+  vista = v === 'dock' ? 'dock' : 'monitor';
+  try { localStorage.setItem('cora:vista', vista); } catch {}
+  $('#vMon').hidden = vista !== 'monitor'; $('#vDock').hidden = vista !== 'dock';
+  document.querySelectorAll('#tabs button').forEach((b) => b.classList.toggle('on', b.dataset.v === vista));
+  $('#est').textContent = 'Conectando…';
+  sondear();
+}
+document.querySelectorAll('#tabs button').forEach((b) => { b.onclick = () => ponerVista(b.dataset.v); });
 function empezar() {
   $('#login').hidden = true; $('#app').hidden = false;
   try { localStorage.setItem('cora:mon', codigo); } catch {}
-  clearInterval(timer); leer(); timer = setInterval(() => { if (!document.hidden) leer(); }, 2000); // en segundo plano no consulta
+  ponerVista(vista);
 }
 function pedirCodigo(msg) {
   clearInterval(timer); $('#app').hidden = true; $('#login').hidden = false; $('#err').textContent = msg || '';
@@ -137,6 +230,208 @@ function pedirCodigo(msg) {
 }
 $('#ok').onclick = () => { codigo = $('#cod').value.trim(); if (/^\d{6}$/.test(codigo)) empezar(); else $('#err').textContent = 'Son 6 números.'; };
 $('#cod').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('#ok').click(); });
+
+/* =================== STREAM DOCK =================== */
+let toastT = 0;
+function aviso(t, esErr) { const e = $('#toast'); e.textContent = t; e.className = esErr ? 'err' : ''; e.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => { e.hidden = true; }, esErr ? 5000 : 2600); }
+async function api(ruta, body) {
+  const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 30000);
+  try {
+    const h = { 'x-cora-code': codigo }; if (body) h['content-type'] = 'application/json';
+    const r = await fetch(ruta, { method: body ? 'POST' : 'GET', headers: h, body: body ? JSON.stringify(body) : undefined, cache: 'no-store', signal: ctl.signal });
+    if (r.status === 401 || r.status === 429) { const e = (await r.json().catch(() => ({}))).error || ''; pedirCodigo(e); throw new Error('auth'); }
+    return await r.json().catch(() => ({ ok: false, error: 'Respuesta no válida.' }));
+  } finally { clearTimeout(t); }
+}
+// Hace una acción en el PC y muestra el resultado; después refresca la pantalla
+async function hacer(ruta, body, okTxt) {
+  try {
+    const r = await api(ruta, body);
+    if (r && r.ok) { if (okTxt) aviso(typeof okTxt === 'function' ? okTxt(r) : okTxt); }
+    else aviso((r && r.error) || 'No se pudo hacer.', true);
+    leerDock(true);
+    return r;
+  } catch (e) { if (e && e.message !== 'auth') { $('#est').textContent = 'Sin conexión con el PC… reintentando'; aviso('No pude hablar con el PC.', true); } return null; }
+}
+// Lista con elementos que se reutilizan (así un deslizador no salta mientras lo mueves)
+function lista(cont, vacio, items, clave, crear, poner) {
+  const previos = new Map();
+  for (const el of Array.from(cont.children)) previos.set(el.dataset.k, el);
+  const vistos = new Set();
+  items.forEach((it, i) => {
+    const k = String(clave(it)); vistos.add(k);
+    let el = previos.get(k);
+    if (!el) { el = crear(it); el.dataset.k = k; }
+    poner(el, it);
+    if (cont.children[i] !== el) cont.insertBefore(el, cont.children[i] || null);
+  });
+  for (const [k, el] of previos) if (!vistos.has(k)) el.remove();
+  if (vacio) vacio.hidden = items.length > 0;
+}
+function el(tag, cls, txt) { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; }
+function pulsado(b, fn) { b.addEventListener('click', fn); }
+// Botón peligroso: el primer toque pide confirmar (evita cerrar algo sin querer desde el celular)
+function confirmar(b, texto, fn) {
+  let t = 0;
+  b.addEventListener('click', () => {
+    if (b.classList.contains('seguro')) { clearTimeout(t); b.classList.remove('seguro'); b.textContent = texto; fn(); return; }
+    b.classList.add('seguro'); b.textContent = '¿Seguro?';
+    t = setTimeout(() => { b.classList.remove('seguro'); b.textContent = texto; }, 3000);
+  });
+}
+// Fila con deslizador de volumen + botón de silencio
+function filaVol(opt) {
+  const r = el('div', 'vrow' + (opt.mic ? ' mic' : ''));
+  const top = el('div', 'vtop'), nom = el('div', 'vname'); top.append(nom);
+  const ctl = el('div', 'vctl'), mute = el('button', 'btn'), rng = el('input'), pct = el('span', 'pct');
+  mute.type = 'button'; rng.type = 'range'; rng.min = 0; rng.max = 100; rng.step = 1; rng.setAttribute('aria-label', 'Volumen');
+  ctl.append(mute, rng, pct); r.append(top, ctl);
+  r._ = { nom, top, mute, rng, pct, hasta: 0, desde: 0 };
+  rng.addEventListener('input', () => { r._.hasta = Date.now() + 2500; pct.textContent = rng.value + '%'; });
+  rng.addEventListener('change', () => { r._.hasta = Date.now() + 4000; opt.volumen(r, +rng.value); });
+  pulsado(mute, () => opt.alternar(r));
+  if (opt.extra) opt.extra(r);
+  return r;
+}
+function ponerVol(r, d, txtMute, txtVoz, nombre) {
+  const u = r._;
+  u.nom.textContent = ''; u.nom.append(nombre);
+  if (Date.now() > u.hasta) { u.rng.value = d.volumen; u.pct.textContent = d.volumen + '%'; }
+  u.mute.textContent = d.silenciado ? txtMute : txtVoz;
+  u.mute.classList.toggle('on', !!d.silenciado);
+  r.classList.toggle('mudo', !!d.silenciado);
+}
+const cerrarApp = (app) => hacer('/dock/cerrar', { app }, (r) => 'Cerré ' + r.app + (r.quedan ? ' (aún tiene ' + r.quedan + ' ventana' + (r.quedan === 1 ? '' : 's') + ' abierta' + (r.quedan === 1 ? '' : 's') + ': puede estar pidiendo guardar)' : ''));
+
+function pintarDock(d) {
+  // Salidas
+  lista($('#dSal'), $('#dSalV'), d.salida, (x) => x.id,
+    () => filaVol({
+      volumen: (r, v) => hacer('/dock/volumen', { donde: 'salida', id: r.dataset.k, accion: 'establecer', valor: v }),
+      alternar: (r) => hacer('/dock/volumen', { donde: 'salida', id: r.dataset.k, accion: 'alternar' }),
+    }),
+    (r, x) => {
+      const n = document.createDocumentFragment(); n.append(x.etiqueta);
+      if (x.activo) n.append(Object.assign(el('span', 'badge', 'EN USO')));
+      ponerVol(r, x, 'Sin sonido', 'Silenciar', n);
+      r.title = x.tecnico || '';
+    });
+  // Aplicaciones con sonido
+  lista($('#dApp'), $('#dAppV'), d.apps, (x) => x.app,
+    () => filaVol({
+      volumen: (r, v) => hacer('/dock/app-volumen', { app: r.dataset.k, accion: 'establecer', valor: v }),
+      alternar: (r) => hacer('/dock/app-volumen', { app: r.dataset.k, accion: 'alternar' }),
+      extra: (r) => { const b = el('button', 'btn chico peligro', 'Cerrar'); b.type = 'button'; confirmar(b, 'Cerrar', () => cerrarApp(r.dataset.k)); r._.cerrar = b; r._.top.append(b); },
+    }),
+    (r, x) => {
+      const n = document.createDocumentFragment(); n.append(x.app);
+      if (x.sonando) n.append(el('span', 'badge', 'SUENA'));
+      ponerVol(r, x, 'Sin sonido', 'Silenciar', n);
+      r._.cerrar.hidden = !x.cerrable;
+    });
+  // Micrófonos
+  lista($('#dMic'), $('#dMicV'), d.entrada, (x) => x.id,
+    () => filaVol({
+      mic: true,
+      volumen: (r, v) => hacer('/dock/volumen', { donde: 'entrada', id: r.dataset.k, accion: 'establecer', valor: v }),
+      alternar: (r) => hacer('/dock/volumen', { donde: 'entrada', id: r.dataset.k, accion: 'alternar' }),
+    }),
+    (r, x) => { ponerVol(r, x, 'Activar mic', 'Silenciar mic', x.etiqueta); r.title = x.tecnico || ''; });
+  const todosMudos = d.entrada.length > 0 && d.entrada.every((x) => x.silenciado);
+  const bm = $('#bMicTodos'); bm.hidden = d.entrada.length < 1; bm.dataset.accion = todosMudos ? 'activar_sonido' : 'silenciar';
+  bm.textContent = todosMudos ? 'Activar todos' : 'Silenciar todos';
+  // Accesos fijados (+ botón para agregar)
+  const fij = d.fijadas.map((x) => ({ id: x.id, nombre: x.nombre })).concat([{ id: '__mas', nombre: '＋' }]);
+  lista($('#dAcc'), null, fij, (x) => x.id,
+    (x) => {
+      const t = el('div', x.id === '__mas' ? 'tile mas' : 'tile'); t.setAttribute('role', 'button'); t.tabIndex = 0;
+      t.append(el('span', 't'));
+      if (x.id !== '__mas') { const q = el('button', 'x', '×'); q.type = 'button'; q.title = 'Quitar'; q.addEventListener('click', (ev) => { ev.stopPropagation(); hacer('/dock/fijar', { id: t.dataset.k, fijar: false }, 'Acceso quitado'); }); t.append(q); }
+      t.addEventListener('click', () => { if (t.dataset.k === '__mas') abrirModal(); else if (!$('#cAcc').classList.contains('editando')) hacer('/dock/abrir', { id: t.dataset.k }, (r) => 'Abriendo ' + r.abierto); });
+      return t;
+    },
+    (t, x) => { t.firstChild.textContent = x.nombre; });
+  // Navegadores
+  const navs = d.navegadores.filter((n) => n.instalado);
+  lista($('#dNav'), null, navs, (x) => x.id,
+    () => {
+      const f = el('div', 'nav'), nom = el('b'), st = el('span', 'st'), ab = el('button', 'btn chico', 'Abrir'), ce = el('button', 'btn chico peligro', 'Cerrar');
+      ab.type = ce.type = 'button';
+      pulsado(ab, () => hacer('/dock/abrir', { nav: f.dataset.k }, (r) => 'Abriendo ' + r.abierto));
+      confirmar(ce, 'Cerrar', () => hacer('/dock/cerrar', { app: NAV_PROC[f.dataset.k] }, 'Navegador cerrado'));
+      f.append(nom, st, ab, ce); f._ = { nom, st, ce }; return f;
+    },
+    (f, x) => { f._.nom.textContent = x.nombre; f._.st.textContent = x.abierto ? 'abierto' : 'cerrado'; f._.st.className = 'st' + (x.abierto ? ' ab' : ''); f._.ce.hidden = !x.abierto; });
+  if (!navs.length && !$('#dNav').children.length) $('#dNav').textContent = 'No encuentro Chrome, Edge ni Brave instalados en el PC.';
+  else if (navs.length && $('#dNav').firstChild && $('#dNav').firstChild.nodeType === 3) $('#dNav').firstChild.remove();
+  // Navegador para abrir direcciones
+  const sel = $('#navSel'), actual = sel.value;
+  const opciones = [['', 'Navegador predeterminado']].concat(navs.map((n) => [n.id, n.nombre]));
+  if (Array.from(sel.options).map((o) => o.value).join('|') !== opciones.map((o) => o[0]).join('|')) {
+    sel.textContent = ''; for (const [v, t] of opciones) { const o = el('option', null, t); o.value = v; sel.append(o); } sel.value = opciones.some((o) => o[0] === actual) ? actual : '';
+  }
+  // Sitios rápidos
+  lista($('#dSit'), null, d.sitios, (x) => x.id,
+    (x) => { const t = el('div', 'tile'); t.setAttribute('role', 'button'); t.tabIndex = 0; t.append(el('span', 't')); t.addEventListener('click', () => abrirWeb({ sitio: t.dataset.k })); return t; },
+    (t, x) => { t.firstChild.textContent = x.nombre; });
+  // Ventanas abiertas
+  lista($('#dVen'), $('#dVenV'), d.ventanas, (x) => x.app,
+    () => {
+      const r = el('div', 'vrow'), top = el('div', 'vtop'), tx = el('div'), nom = el('div', 'vname'), sub = el('div', 'sub'), b = el('button', 'btn chico peligro', 'Cerrar');
+      b.type = 'button'; tx.style.minWidth = 0; tx.append(nom, sub); top.append(tx, b); r.append(top);
+      confirmar(b, 'Cerrar', () => cerrarApp(r.dataset.k));
+      r._ = { nom, sub, b }; return r;
+    },
+    (r, x) => { r._.nom.textContent = x.app + (x.n > 1 ? ' (' + x.n + ')' : ''); r._.sub.textContent = x.titulo + (x.estado === 'minimizada' ? ' · minimizada' : ''); r._.b.hidden = !x.cerrable; });
+}
+const NAV_PROC = { chrome: 'chrome', edge: 'msedge', brave: 'brave' };
+
+function abrirWeb(extra) {
+  const nav = $('#navSel').value;
+  return hacer('/dock/abrir', Object.assign(nav ? { nav } : {}, extra), (r) => 'Abriendo ' + r.abierto);
+}
+$('#bIr').onclick = () => { const u = $('#url').value.trim(); if (!u) { aviso('Escribe una dirección web.', true); return; } abrirWeb({ url: u }).then((r) => { if (r && r.ok) $('#url').value = ''; }); };
+$('#url').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('#bIr').click(); });
+$('#bMicTodos').onclick = (e) => { const a = e.currentTarget.dataset.accion || 'silenciar'; hacer('/dock/mic-todos', { accion: a }, a === 'silenciar' ? 'Micrófonos silenciados' : 'Micrófonos activados'); };
+$('#bEditar').onclick = () => { const c = $('#cAcc'); c.classList.toggle('editando'); $('#bEditar').textContent = c.classList.contains('editando') ? 'Listo' : 'Editar'; };
+
+// Estado del Dock
+let leyendo = false, pendiente = false;
+async function leerDock(ahora) {
+  if (vista !== 'dock') return;
+  if (leyendo) { if (ahora) pendiente = true; return; }
+  leyendo = true;
+  try {
+    const d = await api('/dock/estado');
+    if (d && d.ok) { pintarDock(d); $('#est').textContent = 'En vivo · ' + new Date().toLocaleTimeString(); }
+    else $('#est').textContent = (d && d.error) || 'El PC no pudo leer el sonido.';
+  } catch (e) { if (e && e.message !== 'auth') $('#est').textContent = 'Sin conexión con el PC… reintentando'; }
+  finally { leyendo = false; if (pendiente) { pendiente = false; leerDock(true); } }
+}
+
+// Agregar acceso (programas del menú Inicio del PC)
+let catalogo = [];
+const modalAbierto = () => !$('#modal').hidden;
+function pintarCat() {
+  const q = $('#mBuscar').value.trim().toLowerCase(), c = $('#cat'); c.textContent = '';
+  const xs = catalogo.filter((x) => !q || x.nombre.toLowerCase().includes(q)).slice(0, 200);
+  for (const x of xs) {
+    const f = el('div', 'crow'), n = el('span', null, x.nombre);
+    const b = el('button', 'btn chico', x.fijada ? 'Quitar' : 'Fijar'); b.type = 'button';
+    b.onclick = async () => { const r = await hacer('/dock/fijar', { id: x.id, fijar: !x.fijada }); if (r && r.ok) { x.fijada = !x.fijada; b.textContent = x.fijada ? 'Quitar' : 'Fijar'; } };
+    const o = el('button', 'btn chico', 'Abrir'); o.type = 'button'; o.onclick = () => hacer('/dock/abrir', { id: x.id }, (r) => 'Abriendo ' + r.abierto);
+    const w = el('div'); w.style.display = 'flex'; w.style.gap = '6px'; w.append(o, b); f.append(n, w); c.append(f);
+  }
+  if (!xs.length) c.append(el('div', 'vacio', catalogo.length ? 'No hay programas con ese nombre.' : 'No encontré programas en el menú Inicio del PC.'));
+}
+async function abrirModal() {
+  $('#modal').hidden = false; $('#mBuscar').value = ''; $('#cat').textContent = 'Cargando…';
+  try { const r = await api('/dock/catalogo'); catalogo = r && r.ok ? r.apps : []; } catch { catalogo = []; }
+  pintarCat();
+}
+$('#mBuscar').addEventListener('input', pintarCat);
+$('#mCerrar').onclick = () => { $('#modal').hidden = true; leerDock(true); };
+
 if (/^\d{6}$/.test(codigo)) empezar(); else pedirCodigo('');
 </script>
 </body>
