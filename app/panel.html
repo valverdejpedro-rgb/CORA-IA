@@ -92,11 +92,8 @@
     main{grid-template-columns:repeat(auto-fit,minmax(340px,1fr))}
     .tiles{grid-template-columns:repeat(auto-fill,minmax(140px,1fr))}
     .tile{min-height:112px}
-    #vDock.apps main{grid-template-columns:minmax(0,1fr) 420px;align-items:start}
-    #vDock.apps #cAcc{grid-column:1;grid-row:1;min-height:calc(100vh - 140px)}
-    #vDock.apps #cTec{grid-column:2;grid-row:1}
   }
-  @media (min-width:1500px) and (min-height:850px){body{zoom:1.2}#vDock.apps #cAcc{min-height:calc(83vh - 140px)}}
+  @media (min-width:1500px) and (min-height:850px){body{zoom:1.2}}
   [hidden]{display:none!important}
 </style>
 </head>
@@ -143,9 +140,9 @@
       <section class="card" data-g="sistema"><div class="hd"><h2>Volumen · aplicaciones</h2></div><div id="dApp"></div><div class="vacio" id="dAppV" hidden>Ninguna aplicación está usando sonido ahora. Aparecen cuando suenan.</div></section>
       <section class="card" data-g="sistema"><div class="hd"><h2>Micrófonos</h2><button type="button" class="btn chico" id="bMicTodos">Silenciar todos</button></div><div id="dMic"></div><div class="vacio" id="dMicV" hidden>Sin micrófonos activos.</div></section>
       <section class="card ancha" id="cAcc" data-g="apps"><div class="hd"><h2>Accesos</h2><button type="button" class="btn chico" id="bEditar">Editar</button></div><div class="tiles" id="dAcc"></div></section>
-      <section class="card" id="cTec" data-g="apps"><div class="hd"><h2>Teclado numérico</h2></div>
-        <div id="teclas" style="display:grid;grid-template-columns:repeat(4,1fr);grid-auto-rows:58px;gap:8px;margin-top:8px;touch-action:manipulation;user-select:none"></div>
-        <div class="sub">Cada toque se escribe en la ventana activa de la laptop.</div></section>
+      <section class="card ancha" id="cTec" data-g="apps"><div class="hd"><h2>Teclado para la laptop</h2><button type="button" class="btn" id="bTeclado">⌨ Abrir teclado</button></div>
+        <div id="tecOpc" hidden style="gap:10px;flex-wrap:wrap;display:flex"><button type="button" class="btn" data-m="decimal">Numérico</button><button type="button" class="btn" data-m="text">Completo</button></div>
+        <div class="sub" id="tecNota"></div></section>
       <section class="card ancha" data-g="web"><div class="hd"><h2>Navegadores</h2></div><div id="dNav"></div>
         <div class="urlf"><input id="url" type="text" inputmode="url" autocomplete="off" autocapitalize="off" placeholder="Abrir una dirección web (ej. youtube.com)" aria-label="Dirección web"><select id="navSel" aria-label="Navegador"></select><button type="button" class="btn" id="bIr">Abrir</button></div>
         <div class="tiles" id="dSit"></div></section>
@@ -160,6 +157,9 @@
   <input id="mBuscar" type="text" autocomplete="off" placeholder="Buscar programa…" aria-label="Buscar programa">
   <div id="cat"></div>
 </div></div>
+<div id="tecBarra" hidden style="position:fixed;top:0;left:0;right:0;z-index:25;display:flex;gap:8px;padding:10px;background:#10304a;border-bottom:1px solid var(--cy)">
+  <input id="tecCampo" type="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="Escribe aquí; sale en la laptop principal" aria-label="Teclado remoto" style="flex:1;min-width:0;font:600 18px 'Segoe UI',sans-serif;background:#0a1422;color:var(--ice);border:1px solid var(--line);border-radius:10px;padding:10px">
+  <button type="button" class="btn" id="tecEnter">Enter</button><button type="button" class="btn" id="tecCerrar">Cerrar</button></div>
 <div id="toast" hidden></div>
 
 <script>
@@ -498,19 +498,40 @@ async function abrirModal() {
 $('#mBuscar').addEventListener('input', pintarCat);
 $('#mExaminar').onclick = () => { aviso('Elige el archivo en la ventana que se abre en la laptop'); hacer('/dock/examinar', {}, (r) => 'Agregado: ' + r.nombre); };
 
-// Teclado numérico: cada toque viaja al instante, en orden, a la laptop
-let colaT = Promise.resolve();
-const NOMBRE_T = { Escape: 'Esc', Backspace: '⌫', '/': '÷', '*': '×', '-': '−' };
-for (const [k, estilo] of [['Escape'], ['Tab'], ['Backspace'], ['/'], ['7'], ['8'], ['9'], ['*'], ['4'], ['5'], ['6'], ['-'], ['1'], ['2'], ['3'], ['+'], ['0', 'grid-column:span 2'], ['.'], ['Enter']]) {
-  const b = el('button', 'btn', NOMBRE_T[k] || k); b.type = 'button'; b.style.cssText = 'font-size:20px;' + (estilo || '');
-  b.onclick = () => {
-    colaT = colaT.then(async () => {
-      const r = await api('/dock/tecla', { tecla: k });
-      if (!r || !r.ok) aviso((r && r.error) || 'No se pudo escribir.', true);
-    }).catch(() => aviso('No pude hablar con el PC.', true));
-  };
-  $('#teclas').append(b);
+// Teclado: se usa el del propio sistema (Windows o celular) y lo escrito se repite en la laptop principal
+let colaT = Promise.resolve(), previo = '';
+const tactil = navigator.maxTouchPoints > 0 || matchMedia('(any-pointer: coarse)').matches;
+$('#bTeclado').hidden = !tactil;
+$('#tecNota').textContent = tactil ? 'Lo que escribas aparece en la ventana activa de la laptop principal.' : 'Disponible en equipos con pantalla táctil.';
+const enviarT = (ruta, body) => { colaT = colaT.then(async () => { const r = await api(ruta, body); if (!r || !r.ok) aviso((r && r.error) || 'No se pudo escribir.', true); }).catch(() => aviso('No pude hablar con el PC.', true)); };
+const campo = $('#tecCampo');
+function sincronizar() { // compara con lo anterior: borra lo que cambió y escribe lo nuevo (sirve con autocorrector)
+  const v = campo.value; let i = 0;
+  while (i < v.length && i < previo.length && v[i] === previo[i]) i++;
+  for (let n = i; n < previo.length; n++) enviarT('/dock/tecla', { tecla: 'Backspace' });
+  for (let n = i; n < v.length; n += 200) enviarT('/dock/texto', { texto: v.slice(n, n + 200) });
+  previo = v;
 }
+const limpiar = () => { campo.value = previo = ''; };
+campo.addEventListener('input', sincronizar);
+campo.addEventListener('keydown', (e) => {
+  const especial = ['Enter', 'Tab', 'Escape'].includes(e.key) || (!campo.value && ['Backspace', 'Delete', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.key));
+  if (!especial) return;
+  e.preventDefault(); enviarT('/dock/tecla', { tecla: e.key }); limpiar();
+});
+// el cursor siempre al final, para que ambas laptops coincidan
+campo.addEventListener('click', () => campo.setSelectionRange(campo.value.length, campo.value.length));
+$('#bTeclado').onclick = () => { $('#tecOpc').hidden = !$('#tecOpc').hidden; };
+document.querySelectorAll('#tecOpc button').forEach((b) => {
+  b.onclick = () => {
+    $('#tecOpc').hidden = true; $('#tecBarra').hidden = false; limpiar();
+    campo.blur(); campo.inputMode = b.dataset.m; campo.focus();
+    if (window.coraTeclado) window.coraTeclado.abrir().then((ok) => { if (!ok) aviso('No pude abrir el teclado de Windows.', true); });
+  };
+});
+$('#tecEnter').onclick = () => { enviarT('/dock/tecla', { tecla: 'Enter' }); limpiar(); campo.focus(); };
+$('#tecCerrar').onclick = () => { campo.blur(); limpiar(); $('#tecBarra').hidden = true; };
+document.querySelectorAll('#tabs button').forEach((b) => b.addEventListener('click', () => $('#tecCerrar').click()));
 $('#mCerrar').onclick = () => { $('#modal').hidden = true; leerDock(true); };
 
 // Avisos: se consultan en cualquier pestaña. En la otra laptop salen como notificación de Windows.
