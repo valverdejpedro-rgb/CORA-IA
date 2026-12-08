@@ -665,6 +665,7 @@ async function askLLM(msgs, tools) {
     }
     return { type: 'function', function: fn };
   });
+  let sinIntegrada = false; // se activa si la búsqueda integrada devolvió una respuesta vacía
   const usado = {}; // modelo que funcionó en cada proveedor durante esta respuesta
   const falla = (R, short, cool, message) => ({ message, failover: true, short, cool, prov: R.prov });
   // Una "ruta" = un proveedor con su clave y su modelo. Primero el elegido; luego los que tengan clave guardada.
@@ -678,7 +679,7 @@ async function askLLM(msgs, tools) {
   async function postRoute(R, messages) {
     const P = R.P, fallbacks = P.fallbacks || [];
     const timeoutMs = R.prov === 'groq' ? 50000 : 30000; // buscar en internet tarda más que responder de memoria
-    const conBusqueda = (mdl) => R.prov === 'groq' && /gpt-oss/.test(mdl) && !SEARCH.off;
+    const conBusqueda = (mdl) => R.prov === 'groq' && /gpt-oss/.test(mdl) && !SEARCH.off && !sinIntegrada;
     const order = [R.model, ...fallbacks.filter((x) => x !== R.model)];
     const esperado = {}; // modelos en los que ya se esperó unos segundos por un límite por minuto
     const det = (i) => i && i.detail ? ' (' + String(i.detail).replace(/\s+/g, ' ').slice(0, 70) + ')' : '';
@@ -775,6 +776,7 @@ async function askLLM(msgs, tools) {
   for (let i = base.length - 1; i >= 0; i--) if (base[i].role === 'user') { base[i].content = `[${stamp}] ${base[i].content}`; break; }
   const messages = [{ role: 'system', content: instrucciones() }, ...base];
   const calls = [];
+  let reintento = false;
   for (let i = 0; i < 6; i++) {
     const d = await post(messages);
     const m = d.choices?.[0]?.message;
@@ -782,7 +784,16 @@ async function askLLM(msgs, tools) {
     const { reasoning, reasoning_content, executed_tools, ...am } = m; // lo interno no se reenvía
     if (executed_tools && executed_tools.length) { MOT.busq = { txt: 'Groq (integrada)', resp: false }; pintaMotores(); }
     messages.push(am);
-    if (!m.tool_calls || !m.tool_calls.length) return { text: (m.content || '').replace(/<think>[\s\S]*?<\/think>/gi, '').trim(), calls };
+    if (!m.tool_calls || !m.tool_calls.length) {
+      const text = (m.content || '').replace(/<think>[\s\S]*?<\/think>/gi, '').trim();
+      // Respuesta vacía a una consulta (no a una orden ya cumplida): no se dice «Listo», se pide de nuevo
+      const soloConsulta = calls.every((c) => c.name === 'buscar_internet' || c.name === 'leer_pagina');
+      if (text || !soloConsulta) return { text, calls };
+      if (reintento) return { text: 'No logré obtener una respuesta de esa búsqueda. Intenta preguntarlo de otra forma o cambia de modelo en Ajustes.', calls };
+      reintento = true; sinIntegrada = true; messages.pop();
+      messages.push({ role: 'user', content: 'Respóndeme ahora con texto. Si necesitas datos de internet, usa la herramienta buscar_internet y resume lo que encuentres.' });
+      continue;
+    }
     let cortado = false; // varios pasos en una frase: si uno falla, no se hacen los siguientes
     for (const call of m.tool_calls) {
       if (cortado) { messages.push({ role: 'tool', tool_call_id: call.id, name: call.function.name, content: 'NO EJECUTADO: un paso anterior falló, así que este no se hizo. Díselo al usuario.' }); continue; }
