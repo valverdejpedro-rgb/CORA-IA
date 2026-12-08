@@ -2,17 +2,18 @@
 <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>CORA Monitor</title>
 <style>
-  :root{--ink:#050b14;--panel:#0b1626;--line:#17304a;--ice:#d9f4ff;--mute:#7a95ad;--cy:#4fd8ff;--err:#ff8a8a;color-scheme:dark}
+  :root{color-scheme:dark;--cy:#00e5ff;--mg:#ff2bd6;--ice:#eafaff;--mute:#8a9bc0}
   *{box-sizing:border-box}
-  body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% 20%,#0c2036 0,var(--ink) 65%);color:var(--ice);font:500 17px/1.4 'Segoe UI',system-ui,sans-serif;display:grid;place-items:center;padding:20px}
-  main{width:100%;max-width:380px;display:flex;flex-direction:column;gap:12px}
-  h1{margin:0;font-size:22px;letter-spacing:.22em;color:var(--cy);font-weight:600;text-align:center}
-  p{margin:0;color:var(--mute);font-size:15px}
-  label{display:block;color:var(--mute);font-size:15px}
-  input{width:100%;background:var(--panel);color:var(--ice);border:1px solid var(--line);border-radius:10px;padding:12px 14px;font:inherit;margin-top:6px}
-  button{background:var(--panel);color:var(--ice);border:1px solid var(--cy);border-radius:10px;padding:11px 16px;font:600 16px 'Segoe UI',sans-serif;cursor:pointer}
+  body{margin:0;min-height:100vh;display:grid;place-items:center;padding:20px;color:var(--ice);font:500 17px/1.4 Bahnschrift,'Segoe UI',sans-serif;
+    background:linear-gradient(rgba(0,229,255,.06) 1px,transparent 1px) 0 0/40px 40px,linear-gradient(90deg,rgba(0,229,255,.06) 1px,transparent 1px) 0 0/40px 40px,radial-gradient(ellipse at 50% 0,#1b1040,#05060f 70%)}
+  main{width:100%;max-width:440px;display:flex;flex-direction:column;gap:14px;padding:28px;background:#0b0f22ee;border:1px solid var(--cy);border-radius:18px;box-shadow:0 0 40px rgba(0,229,255,.25),0 0 80px rgba(255,43,214,.15)}
+  h1{margin:0;font-size:28px;letter-spacing:.2em;text-align:center;text-shadow:2px 0 var(--mg),-2px 0 var(--cy)}
+  p,label{margin:0;color:var(--mute);font-size:15px;display:block}
+  input{width:100%;margin-top:6px;padding:14px;font:inherit;color:var(--ice);background:#060918;border:1px solid #2a3566;border-radius:10px}
+  input:focus{outline:none;border-color:var(--cy);box-shadow:0 0 12px rgba(0,229,255,.5)}
+  button{padding:15px;font:700 17px Bahnschrift,'Segoe UI',sans-serif;letter-spacing:.15em;text-transform:uppercase;color:#05060f;border:0;border-radius:10px;background:linear-gradient(90deg,var(--cy),var(--mg));cursor:pointer}
   button:disabled{opacity:.5}
-  #msg{min-height:22px;font-size:15px;color:var(--mute)} #msg.err{color:var(--err)}
+  #msg{min-height:22px;font-size:15px;color:var(--mute)} #msg.err{color:#ff8a8a}
 </style></head>
 <body><main>
   <h1>CORA MONITOR</h1>
@@ -46,7 +47,7 @@ async function conectar() {
   $('#ok').disabled = true; m.textContent = 'Conectando…';
   try {
     const st = await probar(ip, cod);
-    if (st === 200) { set('mon:ip', ip); set('mon:cod', cod); location.href = 'http://' + ip + ':' + PORT + '/panel#' + cod; return; }
+    if (st === 200) { set('mon:ip', ip); set('mon:cod', cod); if (window.coraApp) await window.coraApp.guardar({ ip, cod }); location.href = 'http://' + ip + ':' + PORT + '/panel#' + cod; return; }
     m.className = 'err';
     m.textContent = st === 401 ? 'Código incorrecto. Míralo de nuevo en Ajustes del PC.' : st === 429 ? 'Demasiados intentos. Espera 5 minutos.' : 'Respondió algo raro (' + st + ').';
   } catch {
@@ -56,7 +57,19 @@ async function conectar() {
 }
 $('#ok').onclick = conectar;
 document.addEventListener('keydown', (e) => { if (e.key === 'Enter') conectar(); });
-// Si ya se vinculó antes, entra directo (salvo que se haya pedido cambiar de PC)
-if (q.get('error')) { $('#msg').className = 'err'; $('#msg').textContent = 'No pude abrir el monitor. ¿CORA-IA sigue abierta en el otro PC? Puedes corregir la dirección o el código.'; }
-else if (!q.get('cambiar') && ipOk(get('mon:ip')) && /^\d{6}$/.test(get('mon:cod'))) location.href = 'http://' + get('mon:ip') + ':' + PORT + '/panel#' + get('mon:cod');
+// Si ya se vinculó antes, entra solo. Si el otro PC aún no responde, sigue intentando sin pedir nada.
+(async () => {
+  const g = window.coraApp && await window.coraApp.leer();
+  if (g) { $('#ip').value = g.ip; $('#cod').value = g.cod; }
+  if (q.get('cambiar')) return;
+  let activo = true;
+  document.addEventListener('input', () => { activo = false; });
+  $('#ok').addEventListener('click', () => { activo = false; });
+  while (activo && ipOk($('#ip').value) && /^\d{6}$/.test($('#cod').value)) {
+    await conectar();
+    if (/incorrecto|intentos/.test($('#msg').textContent)) break; // el código cambió: hay que corregirlo
+    $('#msg').className = ''; $('#msg').textContent = 'Esperando al PC… vuelvo a intentar solo.';
+    await new Promise((r) => setTimeout(r, 5000));
+  }
+})();
 </script></body></html>

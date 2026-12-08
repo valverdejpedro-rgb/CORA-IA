@@ -8,6 +8,16 @@ const path = require('path');
 
 let win;
 
+// La dirección y el código quedan en un archivo: no se pierden al cerrar o actualizar
+const archivo = () => path.join(app.getPath('userData'), 'conexion.json');
+ipcMain.handle('conexion:leer', () => { try { return JSON.parse(fs.readFileSync(archivo(), 'utf8')); } catch { return null; } });
+ipcMain.handle('conexion:guardar', (_e, d) => {
+  if (!d || !/^[\d.]{7,15}$/.test(d.ip) || !/^\d{6}$/.test(d.cod)) return false;
+  try { fs.writeFileSync(archivo(), JSON.stringify({ ip: d.ip, cod: d.cod })); return true; } catch { return false; }
+});
+ipcMain.on('pantalla', () => win && win.setFullScreen(!win.isFullScreen()));
+ipcMain.on('cambiar', () => win && win.loadFile(path.join(__dirname, 'index.html'), { query: { cambiar: '1' } }));
+
 // Teclado de Windows de ESTA laptop: el táctil (Windows 10/11) y, si no se puede, el «Teclado en pantalla»
 const PS_TACTIL = `$ErrorActionPreference='Stop'
 $tip = Join-Path $env:CommonProgramFiles 'microsoft shared\\ink\\TabTip.exe'
@@ -26,13 +36,13 @@ const inicio = (cambiar) => win.loadFile(path.join(__dirname, 'index.html'), { q
 
 function crear() {
   win = new BrowserWindow({
-    width: 780, height: 840, minWidth: 420, minHeight: 500, backgroundColor: '#050b14', title: 'CORA Monitor',
+    width: 780, height: 840, minWidth: 420, minHeight: 500, backgroundColor: '#050b14', title: 'CORA Monitor', fullscreen: true, autoHideMenuBar: true,
     webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true, backgroundThrottling: false, preload: path.join(__dirname, 'preload.js') },
   });
-  win.maximize(); // ocupa toda la pantalla
   Menu.setApplicationMenu(Menu.buildFromTemplate([
     { label: 'CORA Monitor', submenu: [
       { label: 'Cambiar de PC', click: () => inicio(true) },
+      { label: 'Pantalla completa', accelerator: 'F11', click: () => win.setFullScreen(!win.isFullScreen()) },
       { label: 'Recargar', accelerator: 'F5', click: () => win.reload() },
       { type: 'separator' },
       { label: 'Salir', role: 'quit' },
